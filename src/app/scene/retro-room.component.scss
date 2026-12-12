@@ -1,0 +1,222 @@
+:host {
+  display: block;
+}
+
+.room-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0b0d13;
+}
+
+.room-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+/* ------------------------------------------------------------------
+   HUD — overlays must not block orbiting, so only controls take events
+   ------------------------------------------------------------------ */
+
+.room-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  pointer-events: none;
+}
+
+.room-brand {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+}
+
+.room-title {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Mono', 'Menlo', monospace;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #f4ecd9;
+}
+
+.room-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: rgba(244, 236, 217, 0.62);
+}
+
+.room-actions {
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.room-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 15, 22, 0.72);
+  backdrop-filter: blur(6px);
+  color: #f4ecd9;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 130ms, border-color 130ms, color 130ms;
+
+  &:hover {
+    background: rgba(30, 36, 50, 0.85);
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffd166;
+    outline-offset: 2px;
+  }
+}
+
+.room-btn-primary {
+  background: rgba(255, 209, 102, 0.92);
+  border-color: transparent;
+  color: #241a05;
+
+  &:hover {
+    background: #ffdd85;
+  }
+}
+
+.room-btn-icon {
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+
+  &[aria-pressed='true'] {
+    color: #ffd166;
+    border-color: rgba(255, 209, 102, 0.5);
+  }
+}
+
+.room-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0.9rem 1rem 1.1rem;
+  pointer-events: none;
+}
+
+.room-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(12, 15, 22, 0.6);
+  backdrop-filter: blur(6px);
+  font-size: 0.72rem;
+  color: rgba(244, 236, 217, 0.78);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.room-dot {
+  color: rgba(244, 236, 217, 0.35);
+}
+
+.room-hint-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.room-hint-start {
+  color: #ffd166;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.08rem 0.36rem;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4ecd9;
+  font-family: ui-monospace, 'Menlo', monospace;
+  font-size: 0.66rem;
+}
+
+/* ------------------------------------------------------------------
+   Veils (loading / failure)
+   ------------------------------------------------------------------ */
+
+.room-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  text-align: center;
+  background: rgba(8, 10, 15, 0.88);
+  backdrop-filter: blur(4px);
+  color: #f4ecd9;
+}
+
+.room-veil-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.room-veil-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: rgba(244, 236, 217, 0.7);
+}
+
+.room-spinner {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 209, 102, 0.2);
+  border-top-color: #ffd166;
+  animation: room-spin 0.9s linear infinite;
+}
+
+@keyframes room-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .room-subtitle {
+    display: none;
+  }
+
+  .room-hint {
+    font-size: 0.64rem;
+  }
+}
