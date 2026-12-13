@@ -92,14 +92,14 @@ function drawWoodGrain(
   }
 }
 
-/** Warm oak floor with plank seams. */
+/** Dark stained floorboards, dimmed for the night-time den. */
 export function makeFloorTexture(): THREE.CanvasTexture {
   const texture = makeCanvasTexture(512, 512, (ctx, w, h) => {
-    drawWoodGrain(ctx, w, h, '#8a5a33', '#4c2f18', '#a9744a', 1337, 6);
+    drawWoodGrain(ctx, w, h, '#4a3019', '#241505', '#5f3f22', 1337, 6);
     // Vertical butt joints, offset per row.
     const rand = makeRandom(99);
     const rowH = h / 6;
-    ctx.fillStyle = '#3d2412';
+    ctx.fillStyle = '#1a0e04';
     ctx.globalAlpha = 0.55;
     for (let row = 0; row < 6; row++) {
       const joints = 2;
@@ -118,24 +118,43 @@ export function makeFloorTexture(): THREE.CanvasTexture {
 /** Smoother, finer-grained wood for the desk top. */
 export function makeDeskWoodTexture(): THREE.CanvasTexture {
   return makeCanvasTexture(512, 512, (ctx, w, h) => {
-    drawWoodGrain(ctx, w, h, '#6e4526', '#3a2210', '#8f5f3a', 4242, 1);
+    drawWoodGrain(ctx, w, h, '#3f2814', '#1e1108', '#553722', 4242, 1);
   });
 }
 
-/** Muted 1980s wallpaper: warm cream with a faint vertical stripe. */
-export function makeWallTexture(): THREE.CanvasTexture {
+/** Dark walnut veneer for the console TV cabinet (single slab, no planks). */
+export function makeWalnutTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 512, (ctx, w, h) => {
+    drawWoodGrain(ctx, w, h, '#33200f', '#170d05', '#4a2f1a', 8181, 1);
+  });
+}
+
+/** Dark amber-charcoal plaster for the den walls. */
+export function makeDarkPlasterTexture(): THREE.CanvasTexture {
   const texture = makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#c9bda2';
+    ctx.fillStyle = '#2b211a';
     ctx.fillRect(0, 0, w, h);
-    const rand = makeRandom(77);
+    const rand = makeRandom(2024);
+    // Faint trowel sweeps.
     ctx.globalAlpha = 0.05;
-    for (let x = 0; x < w; x += 16) {
-      ctx.fillStyle = rand() > 0.5 ? '#b3a688' : '#d6cbb2';
-      ctx.fillRect(x, 0, 8, h);
+    for (let i = 0; i < 60; i++) {
+      const y = rand() * h;
+      const amp = 4 + rand() * 10;
+      const freq = 0.01 + rand() * 0.02;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 8) {
+        const yy = y + Math.sin(x * freq + rand() * 6) * amp * 0.2;
+        if (x === 0) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.strokeStyle = rand() > 0.5 ? '#3a2d22' : '#1d1610';
+      ctx.lineWidth = 6 + rand() * 14;
+      ctx.stroke();
     }
-    ctx.globalAlpha = 0.04;
-    for (let i = 0; i < 900; i++) {
-      ctx.fillStyle = rand() > 0.5 ? '#000000' : '#ffffff';
+    // Plaster speckle.
+    ctx.globalAlpha = 0.05;
+    for (let i = 0; i < 1400; i++) {
+      ctx.fillStyle = rand() > 0.5 ? '#000000' : '#6b5844';
       ctx.fillRect(rand() * w, rand() * h, 1, 1);
     }
     ctx.globalAlpha = 1;
@@ -143,136 +162,6 @@ export function makeWallTexture(): THREE.CanvasTexture {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   return texture;
-}
-
-/** Retro geometric rug: concentric bands in muted 80s tones. */
-export function makeRugTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(512, 512, (ctx, w, h) => {
-    const bands = ['#7c3b2a', '#c98d4b', '#e3d9c2', '#5d6e5a', '#a4552f', '#e3d9c2', '#7c3b2a'];
-    ctx.fillStyle = bands[0];
-    ctx.fillRect(0, 0, w, h);
-    const cx = w / 2;
-    const cy = h / 2;
-    for (let i = bands.length - 1; i >= 0; i--) {
-      const radius = (w / 2) * ((i + 1) / bands.length) * 0.98;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fillStyle = bands[i];
-      ctx.fill();
-    }
-    // Weave noise.
-    const rand = makeRandom(555);
-    ctx.globalAlpha = 0.06;
-    for (let i = 0; i < 2600; i++) {
-      ctx.fillStyle = rand() > 0.5 ? '#000000' : '#ffffff';
-      ctx.fillRect(rand() * w, rand() * h, 2, 1);
-    }
-    ctx.globalAlpha = 1;
-  });
-}
-
-/** Dusk sky seen through the window: warm horizon fading into blue. */
-export function makeSkyTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#2c4a7c');
-    gradient.addColorStop(0.45, '#7d6a8a');
-    gradient.addColorStop(0.72, '#e8a05c');
-    gradient.addColorStop(1, '#f6c87a');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
-    // Sun glow low on the horizon.
-    const glow = ctx.createRadialGradient(w * 0.62, h * 0.78, 4, w * 0.62, h * 0.78, 70);
-    glow.addColorStop(0, 'rgba(255, 240, 200, 0.95)');
-    glow.addColorStop(1, 'rgba(255, 240, 200, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, w, h);
-    // Distant rooftops silhouette.
-    ctx.fillStyle = '#241c2e';
-    const rand = makeRandom(31);
-    let x = 0;
-    while (x < w) {
-      const bw = 14 + rand() * 26;
-      const bh = 12 + rand() * 30;
-      ctx.fillRect(x, h - bh, bw, bh);
-      x += bw + 2 + rand() * 6;
-    }
-  });
-}
-
-/** Wall poster: a retro "Jet Set Willy" gig-poster style print. */
-export function makePosterTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(384, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#141824';
-    ctx.fillRect(0, 0, w, h);
-    // Frame border.
-    ctx.strokeStyle = '#e8e2d0';
-    ctx.lineWidth = 10;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.strokeStyle = '#b80000';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(22, 22, w - 44, h - 44);
-
-    // Rainbow stripes (Sinclair-style: red, yellow, green, cyan).
-    const stripes = ['#e03010', '#f2c200', '#20a830', '#20c8d8'];
-    ctx.save();
-    ctx.translate(w / 2, 118);
-    ctx.rotate((-24 * Math.PI) / 180);
-    stripes.forEach((color, i) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(-92, -34 + i * 17, 184, 13);
-    });
-    ctx.restore();
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f2c200';
-    ctx.font = 'bold 44px monospace';
-    ctx.fillText('JET SET', w / 2, 218);
-    ctx.fillStyle = '#e8e2d0';
-    ctx.fillText('WILLY', w / 2, 264);
-
-    // Pixel-art Willy: white shirt, dark trousers, moustache.
-    const px = 8;
-    const ox = w / 2 - 5 * px;
-    const oy = 300;
-    const sprite = [
-      '..1111..',
-      '.122221.',
-      '.122221.',
-      '..1111..',
-      '.333333.',
-      '33333333',
-      '3.3333.3',
-      '..4444..',
-      '..4444..',
-      '..4..4..',
-      '..4..4..',
-      '.55..55.',
-    ];
-    const colors: Record<string, string> = {
-      '1': '#e8b888',
-      '2': '#3a2a1a',
-      '3': '#e8e2d0',
-      '4': '#28407a',
-      '5': '#1a1a1a',
-    };
-    sprite.forEach((row, ry) => {
-      for (let rx = 0; rx < row.length; rx++) {
-        const c = colors[row[rx]];
-        if (c) {
-          ctx.fillStyle = c;
-          ctx.fillRect(ox + rx * px, oy + ry * px, px, px);
-        }
-      }
-    });
-
-    ctx.fillStyle = '#9aa4b8';
-    ctx.font = '16px monospace';
-    ctx.fillText('THE MANSION AWAITS', w / 2, 442);
-    ctx.fillStyle = '#5d6880';
-    ctx.font = '13px monospace';
-    ctx.fillText('· 1984 ·', w / 2, 466);
-  });
 }
 
 /** Cassette tape label: dark shell with a printed label and reel windows. */
@@ -318,5 +207,275 @@ export function makeCassetteTexture(): THREE.CanvasTexture {
       ctx.arc(x, y, 4, 0, Math.PI * 2);
       ctx.fill();
     });
+  });
+}
+
+export interface GameBoxDesign {
+  title: string;
+  subtitle: string;
+  bg: string;
+  accent: string;
+  ink: string;
+}
+
+/** Front cover of an invented 1980s software box. */
+export function makeGameBoxFrontTexture(design: GameBoxDesign): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 320, (ctx, w, h) => {
+    ctx.fillStyle = design.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Diagonal accent band.
+    ctx.save();
+    ctx.translate(w / 2, h * 0.42);
+    ctx.rotate((-18 * Math.PI) / 180);
+    ctx.fillStyle = design.accent;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(-w, -26, w * 2, 52);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // Cheap starfield / grid texture.
+    const rand = makeRandom(design.title.length * 977 + 13);
+    ctx.globalAlpha = 0.12;
+    for (let i = 0; i < 220; i++) {
+      ctx.fillStyle = rand() > 0.5 ? '#ffffff' : '#000000';
+      ctx.fillRect(rand() * w, rand() * h, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // Title block.
+    ctx.textAlign = 'center';
+    ctx.fillStyle = design.ink;
+    ctx.font = 'bold 34px monospace';
+    const words = design.title.split(' ');
+    words.forEach((word, i) => {
+      ctx.fillText(word, w / 2, 64 + i * 40);
+    });
+
+    // Pixel motif: a little rocket / sprite block.
+    const px = 10;
+    const ox = w / 2 - 4 * px;
+    const oy = h - 150;
+    const sprite = [
+      '..11..',
+      '.1221.',
+      '.1221.',
+      '112211',
+      '1.22.1',
+      '..33..',
+      '.3..3.',
+    ];
+    const colors: Record<string, string> = {
+      '1': design.accent,
+      '2': design.ink,
+      '3': '#e8e2d0',
+    };
+    sprite.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        const c = colors[row[rx]];
+        if (c) {
+          ctx.fillStyle = c;
+          ctx.fillRect(ox + rx * px, oy + ry * px, px, px);
+        }
+      }
+    });
+
+    // Subtitle + fake publisher strip.
+    ctx.fillStyle = design.ink;
+    ctx.font = '16px monospace';
+    ctx.fillText(design.subtitle, w / 2, h - 44);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(0, h - 26, w, 26);
+    ctx.fillStyle = '#d8cfb8';
+    ctx.font = '12px monospace';
+    ctx.fillText('HOME SOFTWARE · 1984', w / 2, h - 9);
+
+    // Wear along the edges.
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+  });
+}
+
+/** Thin spine label for the same invented box. */
+export function makeGameBoxSpineTexture(design: GameBoxDesign): THREE.CanvasTexture {
+  return makeCanvasTexture(64, 320, (ctx, w, h) => {
+    ctx.fillStyle = design.bg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = design.accent;
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(0, 0, w, 40);
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = design.ink;
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText(design.title, 0, 9);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+  });
+}
+
+/**
+ * Wall art poster above the TV: chrome wordmark over a flame arc with a small
+ * pixel Willy sprite. Invented artwork, no real trademarks.
+ */
+export function makeWallArtTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 384, (ctx, w, h) => {
+    // Deep night background with a warm vignette.
+    ctx.fillStyle = '#120d14';
+    ctx.fillRect(0, 0, w, h);
+    const bgGlow = ctx.createRadialGradient(w / 2, h * 0.62, 20, w / 2, h * 0.62, w * 0.62);
+    bgGlow.addColorStop(0, 'rgba(90, 40, 18, 0.55)');
+    bgGlow.addColorStop(1, 'rgba(18, 13, 20, 0)');
+    ctx.fillStyle = bgGlow;
+    ctx.fillRect(0, 0, w, h);
+
+    // Flame arc: layered arcs in red/orange/yellow.
+    const cx = w / 2;
+    const cy = h * 0.78;
+    const flameColors = ['#7a1608', '#c23a10', '#f07a18', '#f6c243'];
+    flameColors.forEach((color, i) => {
+      const radius = 150 - i * 26;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 26 - i * 5;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.9;
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    // Chrome wordmark: vertical metal gradient with a dark bevel shadow.
+    const chrome = ctx.createLinearGradient(0, h * 0.3, 0, h * 0.62);
+    chrome.addColorStop(0, '#f8f8fc');
+    chrome.addColorStop(0.42, '#c8ccd8');
+    chrome.addColorStop(0.5, '#5a6070');
+    chrome.addColorStop(0.58, '#e8ecf4');
+    chrome.addColorStop(1, '#9aa0b0');
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 64px monospace';
+    ctx.fillStyle = '#000000';
+    ctx.globalAlpha = 0.65;
+    ctx.fillText('JET SET', cx + 4, h * 0.42 + 4);
+    ctx.fillText('WILLY', cx + 4, h * 0.58 + 4);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = chrome;
+    ctx.fillText('JET SET', cx, h * 0.42);
+    ctx.fillText('WILLY', cx, h * 0.58);
+    ctx.strokeStyle = 'rgba(20, 16, 24, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeText('JET SET', cx, h * 0.42);
+    ctx.strokeText('WILLY', cx, h * 0.58);
+
+    // Small pixel Willy sprite, bottom right of the poster.
+    const px = 6;
+    const ox = w - 96;
+    const oy = h - 96;
+    const sprite = [
+      '..1111..',
+      '.122221.',
+      '.122221.',
+      '..1111..',
+      '.333333.',
+      '33333333',
+      '3.3333.3',
+      '..4444..',
+      '..4444..',
+      '..4..4..',
+      '..4..4..',
+      '.55..55.',
+    ];
+    const colors: Record<string, string> = {
+      '1': '#e8b888',
+      '2': '#3a2a1a',
+      '3': '#e8e2d0',
+      '4': '#28407a',
+      '5': '#1a1a1a',
+    };
+    sprite.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        const c = colors[row[rx]];
+        if (c) {
+          ctx.fillStyle = c;
+          ctx.fillRect(ox + rx * px, oy + ry * px, px, px);
+        }
+      }
+    });
+
+    // Thin frame border baked into the print.
+    ctx.strokeStyle = '#3a2f28';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+  });
+}
+
+/** Small framed picture for the side wall: a pixel sunset over the mansion. */
+export function makeFramedArtTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 192, (ctx, w, h) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#2c1a3e');
+    sky.addColorStop(0.55, '#8a3a2a');
+    sky.addColorStop(0.8, '#e8934a');
+    sky.addColorStop(1, '#f6c87a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+    // Sun.
+    ctx.fillStyle = '#ffd98a';
+    ctx.beginPath();
+    ctx.arc(w * 0.5, h * 0.72, 18, 0, Math.PI * 2);
+    ctx.fill();
+    // Mansion silhouette.
+    ctx.fillStyle = '#1a1220';
+    ctx.fillRect(w * 0.18, h * 0.52, w * 0.64, h * 0.48);
+    ctx.fillRect(w * 0.3, h * 0.36, w * 0.14, h * 0.2);
+    ctx.fillRect(w * 0.58, h * 0.42, w * 0.12, h * 0.14);
+    // Lit windows.
+    ctx.fillStyle = '#f6c243';
+    ctx.fillRect(w * 0.26, h * 0.62, 10, 12);
+    ctx.fillRect(w * 0.48, h * 0.6, 10, 12);
+    ctx.fillRect(w * 0.68, h * 0.66, 10, 12);
+  });
+}
+
+/** Handwritten paper note on the desk. */
+export function makePaperNoteTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#e6ddc4';
+    ctx.fillRect(0, 0, w, h);
+    // Aged edges.
+    const rand = makeRandom(4242);
+    ctx.globalAlpha = 0.08;
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = rand() > 0.5 ? '#8a7a5a' : '#ffffff';
+      ctx.fillRect(rand() * w, rand() * h, 2, 1);
+    }
+    ctx.globalAlpha = 1;
+    // Scribbled handwriting: wavy ink lines with a heading.
+    ctx.strokeStyle = '#2a3a6e';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let line = 0; line < 6; line++) {
+      const y = 44 + line * 22;
+      const width = line === 0 ? w * 0.5 : w * (0.55 + rand() * 0.3);
+      ctx.beginPath();
+      for (let x = 24; x <= 24 + width; x += 6) {
+        const yy = y + Math.sin(x * 0.35 + line * 2) * 2.4;
+        if (x === 24) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+    // Coffee ring stain, bottom corner.
+    ctx.strokeStyle = 'rgba(122, 74, 32, 0.35)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(w - 46, h - 40, 24, 0, Math.PI * 2);
+    ctx.stroke();
   });
 }

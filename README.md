@@ -1,6 +1,6 @@
 # Jet Set Willy
 
-A standalone Angular app containing the Jet Set Willy platformer, extracted from the AiPlayground workspace. The home route is a three.js diorama of a 1980s room: a ZX Spectrum 48K and a CRT television on a desk, with the **real game running live on the CRT** (the Phaser game renders offscreen and is mapped onto the screen as a `CanvasTexture`). The flat 2D version lives at `/game`. Everything is fully self-contained: all sprites are drawn procedurally to offscreen canvases, all 3D geometry and textures are generated in code, and all sounds are synthesized with the Web Audio API (original ZX Spectrum ROM beeper tables) — there are no image or audio assets.
+A standalone Angular app containing the Jet Set Willy platformer, extracted from the AiPlayground workspace. The home route is a three.js diorama of a dim, warm 1980s game den: a wood-clad console TV as the hero, with the **real game running live on its screen** (the Phaser game renders offscreen and is mapped onto the screen as a `CanvasTexture`), a ZX Spectrum 48K in front of it as the keyboard unit, shelves of game boxes and desk clutter, all under moody cinematic light with bloom and film-grain post-processing. The flat 2D version lives at `/game`. Everything is fully self-contained: all sprites are drawn procedurally to offscreen canvases, all 3D geometry and textures are generated in code, and all sounds are synthesized with the Web Audio API (original ZX Spectrum ROM beeper tables) — there are no image or audio assets.
 
 ## Run it
 
@@ -11,8 +11,8 @@ npm start
 
 Then open the printed URL (default `http://localhost:4200`).
 
-`/` shows the 3D room (drag to orbit, scroll to zoom, arrows/WASD/Space play Willy on the CRT);
-`/game` shows the flat 2D game. The "Play in 2D" link in the room jumps to `/game`.
+`/` shows the 3D den (fixed cinematic camera with pointer parallax, arrows/WASD/Space play Willy on the TV);
+`/game` shows the flat 2D game. The "Play in 2D" link in the den jumps to `/game`.
 
 ## Controls
 
@@ -35,14 +35,15 @@ src/
     scene/
       retro-room.component.ts/.html/.scss  three.js host: canvas, HUD, keyboard input
       three/
-        retro-room-scene.ts    renderer, camera, OrbitControls, lights, loop, dispose
-        room.ts                floor, walls, desk, chair, rug, window, poster, lamp, props
+        retro-room-scene.ts    renderer, fixed camera + drift/parallax, loop, dispose
+        room.ts                floor, walls, desk, shelf, wall art, framed art, clutter
         zx-spectrum.ts         ZX Spectrum 48K hero model (40 rubber keys, stripes)
-        crt-monitor.ts         CRT casing, bezel, knobs, grille, curved screen
+        console-tv.ts          wood-clad console TV: cabinet, bezel, controls, curved screen
         crt-screen-material.ts CRT shader: curvature, scanlines, glow, vignette
+        grade-post.ts          post chain: bloom, film grade, output pass
         phaser-crt-bridge.ts   offscreen Phaser.Game -> THREE.CanvasTexture
-        materials.ts           procedural canvas textures (wood, walls, rug, poster…)
-        lighting.ts            key/fill lights + RoomEnvironment PMREM reflections
+        materials.ts           procedural canvas textures (wood, plaster, boxes, posters…)
+        lighting.ts            key spot, screen spill, shelf accent + RoomEnvironment PMREM
     games/jet-set-willy/
       jet-set-willy.component.ts/.html/.scss   Phaser host component + HUD
       game/

@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   makeCassetteTexture,
+  makeDarkPlasterTexture,
   makeFloorTexture,
-  makePosterTexture,
-  makeRugTexture,
-  makeSkyTexture,
-  makeWallTexture,
+  makeFramedArtTexture,
+  makeGameBoxFrontTexture,
+  makeGameBoxSpineTexture,
+  makePaperNoteTexture,
+  makeWallArtTexture,
   makeDeskWoodTexture,
+  type GameBoxDesign,
 } from './materials';
 
 export const ROOM_WIDTH = 4.6;
@@ -16,6 +19,12 @@ export const ROOM_HEIGHT = 2.7;
 export const DESK_TOP_Y = 0.75;
 
 const WALL_Z = -ROOM_DEPTH / 2;
+
+const GAME_BOXES: GameBoxDesign[] = [
+  { title: 'COSMIC', subtitle: 'RUNNER', bg: '#1a2a5e', accent: '#e05a18', ink: '#f2e9d0' },
+  { title: 'NEON', subtitle: 'DRIFTER', bg: '#3a1444', accent: '#20c8d8', ink: '#f2e9d0' },
+  { title: 'STAR', subtitle: 'HAULERS', bg: '#123a2a', accent: '#f2c200', ink: '#e8e2d0' },
+];
 
 function box(
   w: number,
@@ -33,6 +42,32 @@ function box(
   return mesh;
 }
 
+/** Upright game box: printed front + spine + plain shell. */
+function gameBox(design: GameBoxDesign, w: number, h: number, d: number): THREE.Group {
+  const group = new THREE.Group();
+  const shell = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.75 });
+  const front = new THREE.MeshStandardMaterial({
+    map: makeGameBoxFrontTexture(design),
+    roughness: 0.6,
+  });
+  const spine = new THREE.MeshStandardMaterial({
+    map: makeGameBoxSpineTexture(design),
+    roughness: 0.7,
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
+    spine,
+    shell,
+    shell,
+    shell,
+    front,
+    shell,
+  ]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return group;
+}
+
 export function createRoom(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'room';
@@ -48,16 +83,16 @@ export function createRoom(): THREE.Group {
     metalness: 0,
   });
 
-  const wallTexture = makeWallTexture();
+  const wallTexture = makeDarkPlasterTexture();
   wallTexture.repeat.set(2.4, 1.4);
   const wallMaterial = new THREE.MeshStandardMaterial({
     map: wallTexture,
-    roughness: 0.92,
+    roughness: 0.95,
     metalness: 0,
   });
 
-  const ceilingMaterial = new THREE.MeshStandardMaterial({ color: 0xe6e1d5, roughness: 0.95 });
-  const trimMaterial = new THREE.MeshStandardMaterial({ color: 0xdcd5c4, roughness: 0.4 });
+  const ceilingMaterial = new THREE.MeshStandardMaterial({ color: 0x120e0a, roughness: 0.95 });
+  const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x241608, roughness: 0.5 });
 
   const deskWoodTexture = makeDeskWoodTexture();
   const deskWoodMaterial = new THREE.MeshStandardMaterial({
@@ -65,8 +100,7 @@ export function createRoom(): THREE.Group {
     roughness: 0.45,
     metalness: 0,
   });
-  const deskLegMaterial = new THREE.MeshStandardMaterial({ color: 0x4a2f1a, roughness: 0.6 });
-  const chairWoodMaterial = new THREE.MeshStandardMaterial({ color: 0x6b4326, roughness: 0.55 });
+  const deskLegMaterial = new THREE.MeshStandardMaterial({ color: 0x241608, roughness: 0.6 });
 
   // ------------------------------------------------------------------
   // Shell: floor, walls, ceiling, skirting
@@ -120,10 +154,10 @@ export function createRoom(): THREE.Group {
   // ------------------------------------------------------------------
   const desk = new THREE.Group();
   desk.name = 'desk';
-  desk.position.set(0, 0, -1.93);
+  desk.position.set(0, 0, -1.85);
 
   const deskTop = new THREE.Mesh(
-    new RoundedBoxGeometry(1.25, 0.045, 0.62, 2, 0.006),
+    new RoundedBoxGeometry(1.25, 0.045, 0.78, 2, 0.006),
     deskWoodMaterial
   );
   deskTop.position.y = DESK_TOP_Y - 0.0225;
@@ -133,153 +167,101 @@ export function createRoom(): THREE.Group {
 
   const legH = DESK_TOP_Y - 0.045;
   for (const [lx, lz] of [
-    [-0.575, -0.26],
-    [0.575, -0.26],
-    [-0.575, 0.26],
-    [0.575, 0.26],
+    [-0.575, -0.33],
+    [0.575, -0.33],
+    [-0.575, 0.33],
+    [0.575, 0.33],
   ]) {
     desk.add(box(0.05, legH, 0.05, deskLegMaterial, lx, legH / 2, lz));
   }
   group.add(desk);
 
   // ------------------------------------------------------------------
-  // Chair (pulled up to the desk, slightly askew)
+  // Wall art centred above the TV
   // ------------------------------------------------------------------
-  const chair = new THREE.Group();
-  chair.name = 'chair';
-  chair.position.set(-0.42, 0, -1.12);
-  chair.rotation.y = 0.85;
-
-  const seat = new THREE.Mesh(
-    new RoundedBoxGeometry(0.42, 0.04, 0.42, 2, 0.01),
-    chairWoodMaterial
+  const wallArt = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.54, 0.405),
+    new THREE.MeshStandardMaterial({ map: makeWallArtTexture(), roughness: 0.85 })
   );
-  seat.position.y = 0.44;
-  seat.castShadow = true;
-  seat.receiveShadow = true;
-  chair.add(seat);
+  wallArt.position.set(0, 1.62, WALL_Z + 0.012);
+  wallArt.receiveShadow = true;
+  group.add(wallArt);
 
-  for (const [cx, cz] of [
-    [-0.18, -0.18],
-    [0.18, -0.18],
-    [-0.18, 0.18],
-    [0.18, 0.18],
-  ]) {
-    chair.add(box(0.035, 0.44, 0.035, chairWoodMaterial, cx, 0.22, cz));
+  // ------------------------------------------------------------------
+  // Shelf right of the art: game boxes + a cassette stack
+  // ------------------------------------------------------------------
+  const shelfWood = new THREE.MeshStandardMaterial({ color: 0x2e1c0e, roughness: 0.6 });
+  const shelf = new THREE.Group();
+  shelf.name = 'shelf';
+  shelf.position.set(0.52, 1.42, WALL_Z);
+
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.028, 0.17), shelfWood);
+  board.position.set(0, 0, 0.085);
+  board.castShadow = true;
+  board.receiveShadow = true;
+  shelf.add(board);
+
+  for (const bx of [-0.12, 0.12]) {
+    shelf.add(box(0.024, 0.09, 0.024, shelfWood, bx, -0.059, 0.05));
   }
-  // Backrest: two stiles + two slats, on the +z side (sitter faces the desk).
-  chair.add(box(0.035, 0.42, 0.035, chairWoodMaterial, -0.18, 0.65, 0.18));
-  chair.add(box(0.035, 0.42, 0.035, chairWoodMaterial, 0.18, 0.65, 0.18));
-  chair.add(box(0.395, 0.09, 0.025, chairWoodMaterial, 0, 0.79, 0.18));
-  chair.add(box(0.395, 0.07, 0.025, chairWoodMaterial, 0, 0.62, 0.18));
-  group.add(chair);
 
-  // ------------------------------------------------------------------
-  // Rug
-  // ------------------------------------------------------------------
-  const rug = new THREE.Mesh(
-    new THREE.CircleGeometry(1.15, 48),
-    new THREE.MeshStandardMaterial({ map: makeRugTexture(), roughness: 0.95 })
-  );
-  rug.rotation.x = -Math.PI / 2;
-  rug.position.set(0, 0.004, -1.35);
-  rug.receiveShadow = true;
-  group.add(rug);
+  const boxA = gameBox(GAME_BOXES[0], 0.115, 0.175, 0.026);
+  boxA.position.set(-0.105, 0.014 + 0.0875, 0.085);
+  boxA.rotation.y = 0.12;
+  shelf.add(boxA);
 
-  // ------------------------------------------------------------------
-  // Window on the left wall (dusk sky, warm key light comes from here)
-  // ------------------------------------------------------------------
-  const windowGroup = new THREE.Group();
-  windowGroup.name = 'window';
-  windowGroup.position.set(-ROOM_WIDTH / 2 + 0.01, 1.55, -0.35);
-  windowGroup.rotation.y = Math.PI / 2;
+  const boxB = gameBox(GAME_BOXES[1], 0.115, 0.175, 0.026);
+  boxB.position.set(0.015, 0.014 + 0.0875, 0.08);
+  boxB.rotation.y = -0.08;
+  shelf.add(boxB);
 
-  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0xe9e3d3, roughness: 0.35 });
-  const openW = 1.05;
-  const openH = 1.25;
-  const frameT = 0.06;
-  const frameD = 0.055;
-  windowGroup.add(
-    box(openW + frameT * 2, frameT, frameD, frameMaterial, 0, openH / 2 + frameT / 2, 0),
-    box(openW + frameT * 2, frameT, frameD, frameMaterial, 0, -openH / 2 - frameT / 2, 0),
-    box(frameT, openH, frameD, frameMaterial, -openW / 2 - frameT / 2, 0, 0),
-    box(frameT, openH, frameD, frameMaterial, openW / 2 + frameT / 2, 0, 0),
-    // Mullions.
-    box(0.028, openH, 0.03, frameMaterial, 0, 0, 0.01),
-    box(openW, 0.028, 0.03, frameMaterial, 0, 0.08, 0.01)
-  );
+  const boxC = gameBox(GAME_BOXES[2], 0.105, 0.16, 0.024);
+  boxC.position.set(0.125, 0.014 + 0.08, 0.085);
+  boxC.rotation.set(0, -0.15, -0.16);
+  shelf.add(boxC);
 
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(openW, openH),
-    new THREE.MeshBasicMaterial({ map: makeSkyTexture() })
-  );
-  sky.material.color.setRGB(1.45, 1.45, 1.45);
-  sky.position.z = -0.02;
-  windowGroup.add(sky);
-
-  // Sill (protrudes into the room, local +z).
-  windowGroup.add(box(openW + 0.16, 0.028, 0.1, frameMaterial, 0, -openH / 2 - frameT - 0.014, 0.02));
-  group.add(windowGroup);
-
-  // ------------------------------------------------------------------
-  // Wall poster above the desk
-  // ------------------------------------------------------------------
-  const poster = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.52, 0.7),
-    new THREE.MeshStandardMaterial({ map: makePosterTexture(), roughness: 0.85 })
-  );
-  poster.position.set(-0.02, 1.6, WALL_Z + 0.012);
-  poster.receiveShadow = true;
-  group.add(poster);
-
-  // ------------------------------------------------------------------
-  // Desk lamp (oxblood metal, warm bulb) + its point light
-  // ------------------------------------------------------------------
-  const lamp = new THREE.Group();
-  lamp.name = 'lamp';
-  lamp.position.set(-0.5, DESK_TOP_Y, -2.06);
-
-  const lampMetal = new THREE.MeshStandardMaterial({
-    color: 0x7a2318,
-    roughness: 0.35,
-    metalness: 0.55,
-    side: THREE.DoubleSide,
+  const shelfCassetteShell = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
+  const shelfCassetteLabel = new THREE.MeshStandardMaterial({
+    map: makeCassetteTexture(),
+    roughness: 0.8,
   });
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.018, 24), lampMetal);
-  lampBase.position.y = 0.009;
-  lampBase.castShadow = true;
-  lamp.add(lampBase);
+  const shelfCassetteGeo = new THREE.BoxGeometry(0.1, 0.011, 0.068);
+  const shelfLabelGeo = new THREE.PlaneGeometry(0.094, 0.062);
+  for (let i = 0; i < 3; i++) {
+    const tape = new THREE.Group();
+    const shellMesh = new THREE.Mesh(shelfCassetteGeo, shelfCassetteShell);
+    shellMesh.castShadow = true;
+    shellMesh.receiveShadow = true;
+    const label = new THREE.Mesh(shelfLabelGeo, shelfCassetteLabel);
+    label.rotation.x = -Math.PI / 2;
+    label.position.y = 0.0056;
+    tape.add(shellMesh, label);
+    tape.position.set(-0.115, 0.014 + 0.0055 + i * 0.0112, 0.13);
+    tape.rotation.y = 0.2 + i * 0.14;
+    shelf.add(tape);
+  }
+  group.add(shelf);
 
-  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.3, 12), lampMetal);
-  lampStem.position.y = 0.168;
-  lampStem.castShadow = true;
-  lamp.add(lampStem);
+  // ------------------------------------------------------------------
+  // Small framed picture on the left wall
+  // ------------------------------------------------------------------
+  const frameMaterial = new THREE.MeshStandardMaterial({ color: 0x3a2a18, roughness: 0.5 });
+  const framedArt = new THREE.Group();
+  framedArt.name = 'framed-art';
+  framedArt.position.set(-ROOM_WIDTH / 2 + 0.012, 1.5, -1.35);
+  framedArt.rotation.y = Math.PI / 2;
 
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.03, 0.078, 0.09, 24, 1, true),
-    lampMetal
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.02), frameMaterial);
+  frame.castShadow = true;
+  framedArt.add(frame);
+
+  const art = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.26, 0.2),
+    new THREE.MeshStandardMaterial({ map: makeFramedArtTexture(), roughness: 0.8 })
   );
-  shade.position.set(0.012, 0.33, 0.014);
-  shade.rotation.set(0.28, 0, -0.18);
-  shade.castShadow = true;
-  lamp.add(shade);
-
-  const bulb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.021, 16, 12),
-    new THREE.MeshStandardMaterial({
-      color: 0xfff2d8,
-      emissive: 0xffc47e,
-      emissiveIntensity: 2.4,
-      roughness: 0.4,
-    })
-  );
-  bulb.position.set(0.016, 0.305, 0.02);
-  lamp.add(bulb);
-  group.add(lamp);
-
-  const lampLight = new THREE.PointLight(0xff9e5e, 1.8, 1.7, 2);
-  lampLight.position.set(-0.484, DESK_TOP_Y + 0.305, -2.04);
-  group.add(lampLight);
+  art.position.z = 0.011;
+  framedArt.add(art);
+  group.add(framedArt);
 
   // ------------------------------------------------------------------
   // Cassette tapes (stacked, front-left of the desk)
@@ -300,23 +282,39 @@ export function createRoom(): THREE.Group {
   label1.rotation.x = -Math.PI / 2;
   label1.position.y = 0.0056;
   cassette1.add(shell1, label1);
-  cassette1.position.set(-0.5, DESK_TOP_Y + 0.0055, -1.71);
+  cassette1.position.set(-0.42, DESK_TOP_Y + 0.0055, -1.55);
   cassette1.rotation.y = 0.35;
   group.add(cassette1);
 
   const cassette2 = cassette1.clone(true);
-  cassette2.position.set(-0.485, DESK_TOP_Y + 0.0165, -1.7);
+  cassette2.position.set(-0.405, DESK_TOP_Y + 0.0165, -1.54);
   cassette2.rotation.y = 0.12;
   group.add(cassette2);
 
   // ------------------------------------------------------------------
-  // Mug of (cold) coffee, front-right of the desk
+  // Handwritten note, right of the TV on the desk
+  // ------------------------------------------------------------------
+  const note = new THREE.Group();
+  note.name = 'note';
+  note.position.set(0.44, DESK_TOP_Y + 0.0012, -2.02);
+  note.rotation.y = -0.28;
+  const noteMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.16, 0.12),
+    new THREE.MeshStandardMaterial({ map: makePaperNoteTexture(), roughness: 0.9 })
+  );
+  noteMesh.rotation.x = -Math.PI / 2;
+  noteMesh.receiveShadow = true;
+  note.add(noteMesh);
+  group.add(note);
+
+  // ------------------------------------------------------------------
+  // Mug of (cold) coffee, right of the TV
   // ------------------------------------------------------------------
   const mug = new THREE.Group();
   mug.name = 'mug';
-  mug.position.set(0.55, DESK_TOP_Y, -1.7);
+  mug.position.set(0.55, DESK_TOP_Y, -2.08);
 
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xd9d3c3, roughness: 0.25 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0xb9b2a2, roughness: 0.3 });
   const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.033, 0.092, 24), ceramic);
   mugBody.position.y = 0.046;
   mugBody.castShadow = true;

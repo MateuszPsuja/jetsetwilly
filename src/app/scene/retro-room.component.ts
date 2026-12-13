@@ -16,9 +16,10 @@ import { createPhaserCrtBridge, type PhaserCrtBridge } from './three/phaser-crt-
 import { RetroRoomScene } from './three/retro-room-scene';
 
 /**
- * Home view: a three.js 1980s room diorama. The real Jet Set Willy runs
- * offscreen (Phaser, Canvas renderer) and is mapped onto the CRT screen as
- * a live CanvasTexture; keyboard drives Willy while the mouse orbits.
+ * Home view: a three.js 1980s game-den diorama. The real Jet Set Willy runs
+ * offscreen (Phaser, Canvas renderer) and is mapped onto the console TV's
+ * screen as a live CanvasTexture; keyboard drives Willy while a fixed
+ * cinematic camera drifts and reacts to the pointer.
  */
 @Component({
   selector: 'app-retro-room',

@@ -7,7 +7,7 @@
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: #0b0d13;
+  background: #080607;
 }
 
 .room-canvas {
@@ -15,54 +15,54 @@
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: grab;
-
-  &:active {
-    cursor: grabbing;
-  }
 }
 
 /* ------------------------------------------------------------------
-   HUD — overlays must not block orbiting, so only controls take events
+   HUD — overlays must not block pointer parallax, so only controls take events
    ------------------------------------------------------------------ */
 
 .room-topbar {
   position: absolute;
   top: 0;
-  left: 0;
   right: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
   padding: 1rem 1.25rem;
   pointer-events: none;
 }
 
-.room-brand {
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+/* Single backed card holding the action buttons + control legend. */
+.room-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  background: rgba(12, 15, 22, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
 }
 
-.room-title {
-  margin: 0;
-  font-family: ui-monospace, 'Cascadia Mono', 'Menlo', monospace;
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #f4ecd9;
-}
-
-.room-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  color: rgba(244, 236, 217, 0.62);
+.room-sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .room-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 0.5rem;
   pointer-events: auto;
+}
+
+.room-panel .room-btn-icon {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .room-btn {
@@ -113,35 +113,24 @@
   }
 }
 
-.room-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+/* Control legend rows inside the panel, under a hairline divider. */
+.room-hints {
   display: flex;
-  justify-content: center;
-  padding: 0.9rem 1rem 1.1rem;
-  pointer-events: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.66rem;
+  color: rgba(244, 236, 217, 0.78);
 }
 
 .room-hint {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
+  gap: 0.3rem;
   margin: 0;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  background: rgba(12, 15, 22, 0.6);
-  backdrop-filter: blur(6px);
-  font-size: 0.72rem;
-  color: rgba(244, 236, 217, 0.78);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-}
-
-.room-dot {
-  color: rgba(244, 236, 217, 0.35);
+  line-height: 1.3;
 }
 
 .room-hint-keys {
@@ -212,11 +201,7 @@ kbd {
 }
 
 @media (max-width: 640px) {
-  .room-subtitle {
-    display: none;
-  }
-
-  .room-hint {
-    font-size: 0.64rem;
+  .room-hints {
+    font-size: 0.6rem;
   }
 }

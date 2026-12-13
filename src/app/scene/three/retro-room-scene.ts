@@ -1,15 +1,22 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createLighting, type LightingRig } from './lighting';
 import { createRoom, DESK_TOP_Y } from './room';
 import { createZxSpectrum, ZX_RF_PORT_LOCAL } from './zx-spectrum';
-import { createCrtMonitor, CRT_RF_JACK_LOCAL } from './crt-monitor';
+import { createConsoleTv, TV_RF_JACK_LOCAL } from './console-tv';
+import { createGradePost, type GradePost } from './grade-post';
 import type { PhaserCrtBridge } from './phaser-crt-bridge';
 
+const BASE_FOV = 52;
+const BASE_POSITION = new THREE.Vector3(0.44, 1.22, -0.72);
+const LOOK_TARGET = new THREE.Vector3(0, 1.12, -1.95);
+const PARALLAX_MAX = 0.06;
+
 /**
- * Owns the WebGL renderer, camera, OrbitControls and the whole diorama:
- * room, ZX Spectrum, CRT with the live game texture, and the RF cable
- * between them. The Phaser canvas texture is re-uploaded every frame.
+ * Owns the WebGL renderer, the fixed cinematic camera and the whole diorama:
+ * den room, console TV with the live game texture, ZX Spectrum, and the RF
+ * cable between them. The camera idles with a slow drift and reacts to the
+ * pointer with subtle parallax. The Phaser canvas texture is re-uploaded
+ * every frame and the scene is rendered through the bloom/grade composer.
  *
  * WebGL context loss/restore is handled internally by three's WebGLRenderer
  * (it preventDefaults the lost event and re-initialises on restore).
@@ -18,13 +25,26 @@ export class RetroRoomScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly controls: OrbitControls;
   private readonly lighting: LightingRig;
+  private readonly grade: GradePost;
   private readonly crtMaterial: THREE.ShaderMaterial;
   private readonly bridge: PhaserCrtBridge;
   private readonly host: HTMLElement;
   private readonly startTime = performance.now();
   private readonly resizeObserver: ResizeObserver;
+  private readonly basePosition = new THREE.Vector3();
+  private readonly lookAt = new THREE.Vector3();
+  private readonly pointerTarget = new THREE.Vector2();
+  private readonly pointerCurrent = new THREE.Vector2();
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') return;
+    const rect = this.host.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    this.pointerTarget.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -(((event.clientY - rect.top) / rect.height) * 2 - 1)
+    );
+  };
   private readyFired = false;
   private disposed = false;
 
@@ -43,54 +63,40 @@ export class RetroRoomScene {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.1;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    this.scene.background = new THREE.Color(0x0b0d13);
-
-    this.camera = new THREE.PerspectiveCamera(48, 1, 0.05, 30);
-    this.camera.position.set(0.78, 1.22, -0.28);
-
-    this.controls = new OrbitControls(this.camera, canvas);
-    this.controls.target.set(0, 0.84, -1.8);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.065;
-    this.controls.enablePan = false;
-    this.controls.rotateSpeed = 0.75;
-    this.controls.zoomSpeed = 0.9;
-    // Clamped so the camera can never leave the room or dip under the desk.
-    this.controls.minDistance = 0.55;
-    this.controls.maxDistance = 2.4;
-    this.controls.minPolarAngle = 0.8;
-    this.controls.maxPolarAngle = 1.45;
-    this.controls.minAzimuthAngle = -1.05;
-    this.controls.maxAzimuthAngle = 1.05;
-    this.controls.update();
+    this.camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.05, 30);
+    this.basePosition.copy(BASE_POSITION);
+    this.lookAt.copy(LOOK_TARGET);
+    this.camera.position.copy(this.basePosition);
+    this.camera.lookAt(this.lookAt);
 
     this.lighting = createLighting(this.scene, this.renderer);
     this.scene.add(createRoom());
 
-    // Hero model: ZX Spectrum 48K, angled towards the default camera.
+    // Hero model: wood-clad console TV, screen angled towards the camera.
+    const tv = createConsoleTv(bridge.texture, bridge.resolution);
+    tv.group.position.set(0.05, DESK_TOP_Y, -1.97);
+    tv.group.rotation.y = 0.12;
+    this.scene.add(tv.group);
+    this.crtMaterial = tv.material;
+
+    // ZX Spectrum 48K in front of the screen, keyboard unit style.
     const spectrum = createZxSpectrum();
-    spectrum.position.set(-0.32, DESK_TOP_Y, -1.8);
-    spectrum.rotation.y = 0.38;
+    spectrum.position.set(0.02, DESK_TOP_Y, -1.6);
+    spectrum.rotation.y = 0.1;
     this.scene.add(spectrum);
 
-    // CRT beside it, screen facing the default camera.
-    const crt = createCrtMonitor(bridge.texture, bridge.resolution);
-    crt.group.position.set(0.31, DESK_TOP_Y, -1.96);
-    crt.group.rotation.y = 0.24;
-    this.scene.add(crt.group);
-    this.crtMaterial = crt.material;
+    this.scene.add(this.buildRfCable(spectrum, tv.group));
 
-    // Cool glow spilling from the tube onto the desk.
-    const screenGlow = new THREE.PointLight(0xbcd2ff, 1.6, 1.8, 2);
-    screenGlow.position.set(0.38, 0.95, -1.66);
-    this.scene.add(screenGlow);
+    this.grade = createGradePost(this.renderer, this.scene, this.camera);
 
-    this.scene.add(this.buildRfCable(spectrum, crt.group));
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      this.host.addEventListener('pointermove', this.onPointerMove);
+    }
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.host);
@@ -98,10 +104,29 @@ export class RetroRoomScene {
 
     this.renderer.setAnimationLoop(() => {
       if (this.disposed) return;
-      this.controls.update();
-      this.crtMaterial.uniforms['uTime'].value = (performance.now() - this.startTime) / 1000;
+      const elapsed = (performance.now() - this.startTime) / 1000;
+
+      // Idle drift + pointer parallax on top of the fixed base pose.
+      this.pointerCurrent.lerp(this.pointerTarget, 0.045);
+      const driftX = Math.sin(elapsed * 0.21) * 0.014;
+      const driftY = Math.sin(elapsed * 0.17 + 1.3) * 0.011;
+      const driftZ = Math.sin(elapsed * 0.13 + 2.1) * 0.012;
+      this.camera.position.set(
+        this.basePosition.x + driftX + this.pointerCurrent.x * PARALLAX_MAX,
+        this.basePosition.y + driftY + this.pointerCurrent.y * PARALLAX_MAX * 0.66,
+        this.basePosition.z + driftZ
+      );
+      this.lookAt.set(
+        LOOK_TARGET.x + Math.sin(elapsed * 0.11 + 0.7) * 0.012,
+        LOOK_TARGET.y + Math.sin(elapsed * 0.19 + 2.6) * 0.01,
+        LOOK_TARGET.z
+      );
+      this.camera.lookAt(this.lookAt);
+
+      this.crtMaterial.uniforms['uTime'].value = elapsed;
       this.bridge.texture.needsUpdate = true;
-      this.renderer.render(this.scene, this.camera);
+      this.grade.updateTime(elapsed);
+      this.grade.render();
       if (!this.readyFired) {
         this.readyFired = true;
         onReady();
@@ -109,18 +134,19 @@ export class RetroRoomScene {
     });
   }
 
-  /** Curved RF cable from the Spectrum's rear port to the CRT's side jack. */
-  private buildRfCable(spectrum: THREE.Group, crt: THREE.Group): THREE.Mesh {
+  /** Curved RF cable from the Spectrum's rear port to the TV's side jack. */
+  private buildRfCable(spectrum: THREE.Group, tv: THREE.Group): THREE.Mesh {
     spectrum.updateMatrixWorld(true);
-    crt.updateMatrixWorld(true);
+    tv.updateMatrixWorld(true);
     const from = spectrum.localToWorld(ZX_RF_PORT_LOCAL.clone());
-    const to = crt.localToWorld(CRT_RF_JACK_LOCAL.clone());
+    const to = tv.localToWorld(TV_RF_JACK_LOCAL.clone());
     const curve = new THREE.CatmullRomCurve3(
       [
         from,
-        new THREE.Vector3(-0.32, DESK_TOP_Y + 0.013, -2.0),
-        new THREE.Vector3(-0.14, DESK_TOP_Y + 0.012, -2.06),
-        new THREE.Vector3(0.0, DESK_TOP_Y + 0.04, -2.02),
+        new THREE.Vector3(-0.3, DESK_TOP_Y + 0.012, -1.78),
+        new THREE.Vector3(-0.32, DESK_TOP_Y + 0.012, -1.96),
+        new THREE.Vector3(-0.3, DESK_TOP_Y + 0.05, -2.06),
+        new THREE.Vector3(-0.285, DESK_TOP_Y + 0.12, -2.02),
         to,
       ],
       false,
@@ -141,8 +167,26 @@ export class RetroRoomScene {
     const height = this.host.clientHeight;
     if (width === 0 || height === 0) return;
     this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
+
+    const aspect = width / height;
+    let fov = BASE_FOV;
+    let pull = 1;
+    if (aspect < 1) {
+      // Tall viewports: widen slightly and pull back so the TV stays framed.
+      fov = 56;
+      pull = Math.min(1.3, Math.max(1, 0.66 / aspect));
+    }
+    this.basePosition
+      .copy(LOOK_TARGET)
+      .addScaledVector(
+        new THREE.Vector3().subVectors(BASE_POSITION, LOOK_TARGET),
+        pull
+      );
+
+    this.camera.fov = fov;
+    this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    this.grade.setSize(width, height);
   }
 
   dispose(): void {
@@ -150,8 +194,9 @@ export class RetroRoomScene {
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
     this.resizeObserver.disconnect();
-    this.controls.dispose();
+    this.host.removeEventListener('pointermove', this.onPointerMove);
     this.lighting.dispose();
+    this.grade.dispose();
 
     this.scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;

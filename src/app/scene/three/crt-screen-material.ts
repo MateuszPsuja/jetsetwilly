@@ -32,7 +32,7 @@ export function createCrtScreenMaterial(
 
       vec2 curveUv(vec2 uv) {
         uv = uv * 2.0 - 1.0;
-        vec2 offset = abs(uv.yx) / 7.5;
+        vec2 offset = abs(uv.yx) / 9.0;
         uv = uv + uv * offset * offset;
         return uv * 0.5 + 0.5;
       }
@@ -79,7 +79,7 @@ export function createCrtScreenMaterial(
         col += vec3(0.03) * smoothstep(0.55, 1.0, uv.y);
 
         // The tube is a light source: lift it above the room lighting.
-        col *= 1.18;
+        col *= 1.3;
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>

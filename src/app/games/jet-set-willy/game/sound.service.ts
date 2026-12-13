@@ -28,7 +28,7 @@ const GAME_TUNE: number[] = [
 ];
 const BEEPER_K = 34050;
 const MUSIC_NOTE_SECONDS = 0.15;
-const MUSIC_VOLUME = 0.028;
+const MUSIC_VOLUME = 0.016;
 const MUSIC_SCHEDULER_MS = 80;
 const MUSIC_LOOKAHEAD_SECONDS = 0.2;
 
