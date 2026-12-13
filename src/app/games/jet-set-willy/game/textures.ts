@@ -34,7 +34,9 @@ export function createTextures(scene: Scene): void {
   drawPixelMap(scene, 'glass', GLASS);
   drawPixelMap(scene, 'bottle', BOTTLE);
   drawPixelMap(scene, 'guardian-patrol', GUARDIAN_PATROL);
+  drawPixelMap(scene, 'guardian-patrol-1', GUARDIAN_PATROL_1);
   drawPixelMap(scene, 'guardian-bounce', GUARDIAN_BOUNCE);
+  drawPixelMap(scene, 'guardian-bounce-1', GUARDIAN_BOUNCE_1);
   drawPixelMap(scene, 'spikes', SPIKES);
   drawPixelMap(scene, 'candle', CANDLE);
   drawPixelMap(scene, 'sparkle', SPARKLE);
@@ -50,48 +52,46 @@ export function createTextures(scene: Scene): void {
     drawStep(scene, `step-${i}`, PALETTE[i]);
   }
 
-  drawTileTexture(scene, 'tile-brick-orange', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[0]);
-    fill(0, 1, 3, 3, PALETTE[6]);
-    fill(4, 1, 4, 3, PALETTE[6]);
-    fill(0, 5, 7, 3, PALETTE[6]);
-  });
-  drawTileTexture(scene, 'tile-brick-blue', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[0]);
-    fill(0, 1, 3, 3, PALETTE[1]);
-    fill(4, 1, 4, 3, PALETTE[1]);
-    fill(0, 5, 7, 3, PALETTE[1]);
-  });
+  drawTileTexture(scene, 'tile-brick-orange', fill => paintBrick(fill, PALETTE[6]));
+  drawTileTexture(scene, 'tile-brick-blue', fill => paintBrick(fill, PALETTE[1]));
   drawTileTexture(scene, 'tile-tile-cyan', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[0]);
-    fill(1, 1, 3, 3, PALETTE[5]);
-    fill(5, 1, 2, 3, PALETTE[5]);
-    fill(1, 5, 3, 2, PALETTE[5]);
-    fill(5, 5, 2, 2, PALETTE[5]);
+    fill(0, 0, TILE, TILE, PALETTE[5]);
+    fill(0, 0, TILE, 1, PALETTE[0]);
+    fill(0, 0, 1, TILE, PALETTE[0]);
     fill(1, 1, 1, 1, '#ffffff');
-    fill(5, 1, 1, 1, '#ffffff');
   });
   drawTileTexture(scene, 'tile-wood', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[6]);
-    fill(0, 0, TILE, 1, PALETTE[0]);
-    fill(0, 4, TILE, 1, PALETTE[0]);
-    fill(2, 2, 1, 1, PALETTE[2]);
-    fill(5, 3, 1, 1, PALETTE[2]);
-    fill(3, 6, 1, 1, PALETTE[2]);
-    fill(6, 7, 1, 1, PALETTE[2]);
+    fill(0, 0, TILE, 3, PALETTE[6]);
+    fill(0, 4, TILE, 3, PALETTE[6]);
+    fill(0, 0, TILE, 1, 'rgba(255, 255, 255, 0.22)');
+    fill(0, 4, TILE, 1, 'rgba(255, 255, 255, 0.22)');
+    fill(0, 3, TILE, 1, PALETTE[0]);
+    fill(0, 7, TILE, 1, PALETTE[0]);
+    fill(5, 0, 1, 3, PALETTE[0]);
+    fill(2, 4, 1, 3, PALETTE[0]);
+    fill(2, 1, 1, 1, PALETTE[2]);
+    fill(6, 2, 1, 1, PALETTE[2]);
+    fill(4, 5, 1, 1, PALETTE[2]);
+    fill(7, 6, 1, 1, PALETTE[2]);
   });
   drawTileTexture(scene, 'tile-checker-green', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[0]);
     fill(0, 0, 4, 4, PALETTE[4]);
     fill(4, 4, 4, 4, PALETTE[4]);
+    fill(0, 0, 4, 1, PALETTE[12]);
+    fill(0, 0, 1, 4, PALETTE[12]);
+    fill(4, 4, 4, 1, PALETTE[12]);
+    fill(4, 4, 1, 4, PALETTE[12]);
   });
   drawTileTexture(scene, 'tile-hatch-yellow', fill => {
-    fill(0, 0, TILE, TILE, PALETTE[0]);
     for (let y = 0; y < TILE; y++) {
       for (let x = 0; x < TILE; x++) {
-        if ((x + y) % 4 === 0) fill(x, y, 1, 1, PALETTE[14]);
+        const d = (x + y) % 4;
+        if (d === 0) fill(x, y, 1, 1, PALETTE[14]);
+        else if (d === 2) fill(x, y, 1, 1, 'rgba(255, 255, 84, 0.4)');
       }
     }
+    fill(0, 0, TILE, 1, 'rgba(255, 255, 255, 0.18)');
+    fill(0, 0, 1, TILE, 'rgba(255, 255, 255, 0.18)');
   });
 
   LIVES_COLORS.forEach((color, i) => {
@@ -141,59 +141,86 @@ function drawTileTexture(scene: Scene, key: string, paint: (fill: TileFill) => v
   register(scene, key, canvas);
 }
 
-/** Platform band: thin bright top line over a dithered underside. */
+/** Two 4px brick courses with a half-tile offset, 1px mortar and a lit top edge per brick. */
+function paintBrick(fill: TileFill, body: string): void {
+  const mortar = PALETTE[0];
+  const highlight = 'rgba(255, 255, 255, 0.3)';
+  fill(0, 0, 7, 3, body);
+  fill(0, 0, 7, 1, highlight);
+  fill(0, 4, 3, 3, body);
+  fill(4, 4, 4, 3, body);
+  fill(0, 4, 3, 1, highlight);
+  fill(4, 4, 4, 1, highlight);
+  fill(7, 0, 1, 3, mortar);
+  fill(3, 4, 1, 3, mortar);
+  fill(0, 3, TILE, 1, mortar);
+  fill(0, 7, TILE, 1, mortar);
+}
+
+/** Darkens a palette hex colour for shaded edges. */
+function shadeColor(hex: string, factor: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 0xff) * factor);
+  const g = Math.round(((n >> 8) & 0xff) * factor);
+  const b = Math.round((n & 0xff) * factor);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** Platform band: bright top line, dithered body and a dark underside. */
 function drawBandFloor(scene: Scene, key: string, color: string): void {
   drawTileTexture(scene, key, fill => {
     fill(0, 0, TILE, 1, color);
-    for (let y = 1; y < TILE; y++) {
+    for (let y = 1; y < TILE - 1; y++) {
       for (let x = 0; x < TILE; x++) {
         if ((x + y) % 2 === 0) fill(x, y, 1, 1, color);
       }
     }
+    fill(0, TILE - 1, TILE, 1, shadeColor(color, 0.4));
   });
 }
 
-/** Stair block: solid highlighted top edge over a dithered body. */
+/** Stair block: solid highlighted top edge, dithered body and a dark underside. */
 function drawStep(scene: Scene, key: string, color: string): void {
   drawTileTexture(scene, key, fill => {
     fill(0, 0, TILE, 2, color);
-    for (let y = 2; y < TILE; y++) {
+    for (let y = 2; y < TILE - 1; y++) {
       for (let x = 0; x < TILE; x++) {
         if ((x + y) % 2 === 0) fill(x, y, 1, 1, color);
       }
     }
+    fill(0, TILE - 1, TILE, 1, shadeColor(color, 0.4));
   });
 }
 
-/** Willy: black hair, white face, yellow jacket, blue trousers — no top hat. 8x12 canvas over a 6x11 hitbox. */
+/** Willy: black hair with a solid hairline, 2px eyes, jacket sleeves, blue trousers. 8x12 canvas over a 6x11 hitbox. */
 const PLAYER_0 = [
   '..KKKK..',
   '.KKKKKK.',
-  '.KWWWWK.',
-  '.KWEWEK.',
-  '.YYYYYY.',
+  '.KKKKKK.',
+  '.WWWWWW.',
+  '.WEEWEE.',
+  '.WWWWWW.',
   '.YYYYYY.',
   'YYYYYYYY',
   '.YYYYYY.',
-  '..BBBB..',
-  '..BBBB..',
-  '..BBBB..',
-  '..KKKK..',
+  '.BBBBBB.',
+  '.BBBBBB.',
+  '.KK..KK.',
 ];
 
 const PLAYER_1 = [
   '..KKKK..',
   '.KKKKKK.',
-  '.KWWWWK.',
-  '.KWEWEK.',
-  '.YYYYYY.',
+  '.KKKKKK.',
+  '.WWWWWW.',
+  '.WEEWEE.',
+  '.WWWWWW.',
   '.YYYYYY.',
   'YYYYYYYY',
   '.YYYYYY.',
-  '..BBBB..',
-  '.BBBBB..',
-  '.BB..BB.',
-  'KK....KK',
+  '.BBBBBB.',
+  'BB..BB..',
+  'KK..KK..',
 ];
 
 /** Cocktail glass: 8x8, white outline with a dithered shine so it reads on any background. */
@@ -208,13 +235,13 @@ const GLASS = [
   '........',
 ];
 
-/** Bottle: 8x8, narrow neck, green body, white outline. */
+/** Bottle: 8x8, narrow neck, green body, 1px white outline. */
 const BOTTLE = [
   '..WW....',
   '..WW....',
   '.WWWW...',
   '.WGGW...',
-  'WWGGGGWW',
+  'WGGGGGGW',
   'WGGGGGGW',
   'WGGGGGGW',
   '.WWWWWW.',
@@ -233,6 +260,19 @@ const GUARDIAN_PATROL = [
   '........',
 ];
 
+/** Guardian patrol walk frame: legs tucked in. */
+const GUARDIAN_PATROL_1 = [
+  'C......C',
+  '.C.CC.C.',
+  '..CCCC..',
+  '.CWCCWC.',
+  'CCCCCCCC',
+  'CC.CC.CC',
+  '.C.CC.C.',
+  '.C.CC.C.',
+  '........',
+];
+
 /** Guardian bounce: magenta bouncing bug, 8x9 (AABB 6x9). */
 const GUARDIAN_BOUNCE = [
   '..MMMM..',
@@ -243,6 +283,19 @@ const GUARDIAN_BOUNCE = [
   'M.MMMM.M',
   'M..MM..M',
   '.M.MM.M.',
+  '........',
+];
+
+/** Guardian bounce squash frame: legs folded under the body. */
+const GUARDIAN_BOUNCE_1 = [
+  '..MMMM..',
+  '.MMMMMM.',
+  'MMWMMWMM',
+  'MMMMMMMM',
+  'MMMMMMMM',
+  'M.MMMM.M',
+  '.M.MM.M.',
+  '..M..M..',
   '........',
 ];
 
@@ -317,14 +370,14 @@ const WILLY_MINI = [
 /** Furniture and set-dressing props, keyed by texture name. */
 const PROPS: Record<string, string[]> = {
   'prop-bathtub': [
-    '................',
+    '..AAAA..........',
+    '..A.............',
     '.WWWWWWWWWWWWWW.',
     '.WCCCCCCCCCCCCW.',
     'WWWWWWWWWWWWWWWW',
     'WWWWWWWWWWWWWWWW',
     '.WWWWWWWWWWWWWW.',
-    '..WW........WW..',
-    '..AA........AA..',
+    '..A..........A..',
   ],
   'prop-sink': [
     '...AA...',
@@ -337,9 +390,9 @@ const PROPS: Record<string, string[]> = {
     '.WWWWWW.',
   ],
   'prop-toilet': [
-    '.WWWW...',
-    '.WWWW...',
-    '.WWWW...',
+    'WWWW....',
+    'WWWW....',
+    'WWWW....',
     'WWWWWWWW',
     'WW.CC.WW',
     '.WWWWWW.',
@@ -367,12 +420,12 @@ const PROPS: Record<string, string[]> = {
     '........',
   ],
   'prop-bed': [
-    '................',
-    '.WWW............',
-    '.WWWDDDDDDDDDDD.',
-    '.WWWDDDDDDDDDDD.',
-    '.WWWDDDDDDDDDDD.',
-    '.WWWDDDDDDDDDDD.',
+    '.WW.............',
+    '.WW.............',
+    '.WW.WWW.........',
+    '.WWDDDDDDDDDDDD.',
+    '.WWDDDDDDDDDDDD.',
+    '.WWDDDDDDDDDDDD.',
     'uuuuuuuuuuuuuuuu',
     '..uu........uu..',
   ],
@@ -384,7 +437,7 @@ const PROPS: Record<string, string[]> = {
     'uuuKKuuu',
     'uuuKKuuu',
     'uuuKKuuu',
-    'uuuKKuuu',
+    'uuWKKWuu',
     'uuuKKuuu',
     'uuuKKuuu',
     'uuuKKuuu',

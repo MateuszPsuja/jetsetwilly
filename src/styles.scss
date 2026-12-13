@@ -1,1 +1,21 @@
 /* You can add global styles to this file, and also import other style files */
+
+html,
+body {
+  background: var(--surface-1);
+}
+
+:root {
+  --text-primary: #f4ecd9;
+  --text-secondary: rgba(244, 236, 217, 0.72);
+  --text-muted: rgba(244, 236, 217, 0.45);
+  --surface-1: #12100c;
+  --surface-2: #1a1712;
+  --border-subtle: rgba(244, 236, 217, 0.14);
+  --accent: #ffff54;
+  --accent-soft: rgba(255, 255, 0, 0.12);
+  --accent-ring: rgba(255, 255, 84, 0.55);
+  --radius-pill: 999px;
+  --radius-menu: 12px;
+  --header-h: 0px;
+}

@@ -2,6 +2,9 @@ import { COLS, COL_15, COL_16, ROWS } from './constants';
 
 export type ExitDirection = 'top' | 'bottom' | 'left' | 'right';
 
+/** Background treatment baked into a room's static canvas after its tiles. */
+export type RoomAmbience = 'wallpaper' | 'wainscot' | 'ice' | 'sky' | 'shafts';
+
 export interface RoomTheme {
   paper: number;
   wall: number;
@@ -9,6 +12,7 @@ export interface RoomTheme {
   wallStyle?: string;
   floorStyle?: string;
   stepStyle?: string;
+  ambience?: RoomAmbience;
 }
 
 export interface RoomProp {
@@ -181,6 +185,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-tile-cyan',
       floorStyle: 'band-floor-13',
       stepStyle: 'step-13',
+      ambience: 'wainscot',
     },
     stairs: [{ col: 24, row: 22, dir: 'right', steps: 3 }],
     collectibles: [
@@ -210,6 +215,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-wood',
       floorStyle: 'band-floor-14',
       stepStyle: 'step-14',
+      ambience: 'wallpaper',
     },
     platforms: [
       { col: 2, row: 18, len: 7 },
@@ -245,6 +251,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-brick-orange',
       floorStyle: 'band-floor-6',
       stepStyle: 'step-6',
+      ambience: 'wallpaper',
     },
     platforms: [
       { col: 2, row: 18, len: 11 },
@@ -313,6 +320,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-tile-cyan',
       floorStyle: 'band-floor-13',
       stepStyle: 'step-13',
+      ambience: 'ice',
     },
     platforms: [
       { col: 4, row: 18, len: 9 },
@@ -356,6 +364,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-brick-blue',
       floorStyle: 'band-floor-7',
       stepStyle: 'step-7',
+      ambience: 'shafts',
     },
     ropes: [{ col: 22, row: 2, length: 150, maxLength: 156 }],
     hazards: [
@@ -390,6 +399,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-hatch-yellow',
       floorStyle: 'band-floor-6',
       stepStyle: 'step-6',
+      ambience: 'sky',
     },
     pits: [
       [4, 6],
@@ -428,6 +438,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       wallStyle: 'tile-brick-blue',
       floorStyle: 'band-floor-14',
       stepStyle: 'step-14',
+      ambience: 'wallpaper',
     },
     platforms: [{ col: 20, row: 18, len: 8 }],
     stairs: [{ col: 11, row: 22, dir: 'right', steps: 3 }],

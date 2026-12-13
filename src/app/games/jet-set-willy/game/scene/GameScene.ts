@@ -2,6 +2,7 @@ import { Scene } from 'phaser';
 import type { GameObjects } from 'phaser';
 import { JetSoundService } from '../sound.service';
 import { createTextures, makeCanvas } from '../textures';
+import { PixelText } from '../pixel-font';
 import {
   TILE,
   COLS,
@@ -73,6 +74,9 @@ interface GuardianState {
   dir: number;
   vy: number;
   sprite: GameObjects.Image;
+  base: string;
+  frame: number;
+  animTimer: number;
 }
 
 interface HazardState {
@@ -111,16 +115,20 @@ export class GameScene extends Scene {
   private staticImage: GameObjects.Image | null = null;
   private playerSprite!: GameObjects.Image;
   private propSprites: GameObjects.Image[] = [];
-  private roomNameText!: GameObjects.Text;
-  private itemsText!: GameObjects.Text;
-  private timeText!: GameObjects.Text;
+  private roomNameText!: PixelText;
+  private itemsText!: PixelText;
+  private timeText!: PixelText;
   private lifeSprites: GameObjects.Image[] = [];
   private titleObjects: GameObjects.GameObject[] = [];
+  private titleTexts: PixelText[] = [];
 
   private lives = LIVES;
   private glassesCollected = 0;
   private status: GameStatus = 'title';
   private gameTime = 0;
+  private transitioning = false;
+  private dying = false;
+  private dieTimer = 0;
   private jumpBuffer = 0;
   private jumpReleased = false;
   private coyote = 0;
@@ -157,30 +165,31 @@ export class GameScene extends Scene {
 
   private buildStatusStrip(): void {
     const stripTop = STRIP_TOP_ROW * TILE;
-    this.roomNameText = this.add
-      .text(WIDTH / 2, stripTop + 1, '', {
-        fontFamily: 'monospace',
-        fontSize: '8px',
-        color: PALETTE[14],
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(4);
-    this.itemsText = this.add
-      .text(2, stripTop + 9, '', {
-        fontFamily: 'monospace',
-        fontSize: '8px',
-        color: '#ffffff',
-      })
-      .setOrigin(0, 0)
-      .setDepth(4);
-    this.timeText = this.add
-      .text(WIDTH - 2, stripTop + 9, 'Time 00:00', {
-        fontFamily: 'monospace',
-        fontSize: '8px',
-        color: PALETTE[14],
-      })
-      .setOrigin(1, 0)
-      .setDepth(4);
+    const roomChars = 16;
+    this.roomNameText = new PixelText(this, {
+      x: (WIDTH - roomChars * TILE) / 2,
+      y: stripTop + 1,
+      chars: roomChars,
+      align: 'center',
+      depth: 4,
+      color: PALETTE[14],
+    });
+    this.itemsText = new PixelText(this, {
+      x: 2,
+      y: stripTop + 9,
+      chars: 20,
+      align: 'left',
+      depth: 4,
+      color: '#ffffff',
+    });
+    this.timeText = new PixelText(this, {
+      x: WIDTH - 2 - 10 * TILE,
+      y: stripTop + 9,
+      chars: 10,
+      align: 'right',
+      depth: 4,
+      color: PALETTE[14],
+    });
     this.updateItemsStrip();
     this.updateLivesStrip();
   }
@@ -195,7 +204,7 @@ export class GameScene extends Scene {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     this.timeText.setText(
-      `Time ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+      `TIME ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
     );
   }
 
@@ -214,6 +223,16 @@ export class GameScene extends Scene {
   override update(time: number, delta: number): void {
     if (this.status !== 'running') return;
     const dt = Math.min(delta / 1000, 1 / 30);
+    if (this.dying) {
+      this.dieTimer -= dt;
+      this.playerSprite.setVisible(Math.floor(this.dieTimer * 12) % 2 === 0);
+      if (this.dieTimer <= 0) {
+        this.dying = false;
+        this.playerSprite.setVisible(true);
+        this.respawn();
+      }
+      return;
+    }
     this.gameTime += dt;
     this.updateGameTime();
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
@@ -289,6 +308,9 @@ export class GameScene extends Scene {
   /** Dev/validation aid: jump straight to a room (starts the game if on the title screen). */
   jumpToRoom(roomId: string): void {
     if (this.status === 'title') this.startGame();
+    this.cancelPendingTransition();
+    this.dying = false;
+    this.playerSprite.setVisible(true);
     this.loadRoom(roomId, null);
   }
 
@@ -297,49 +319,80 @@ export class GameScene extends Scene {
     g.setDepth(10);
     g.fillStyle(paletteNum(0), 1);
     g.fillRect(0, 0, WIDTH, DESIGN_H);
-    // Isometric 3D mark: cyan top, green left, blue right faces.
-    const cx = WIDTH / 2;
-    const cy = 48;
-    const s = 14;
-    g.fillStyle(paletteNum(13), 1);
-    g.fillTriangle(cx, cy - s / 2, cx + s, cy, cx, cy + s / 2);
-    g.fillTriangle(cx, cy - s / 2, cx, cy + s / 2, cx - s, cy);
-    g.fillStyle(paletteNum(12), 1);
-    g.fillTriangle(cx - s, cy, cx, cy + s / 2, cx, cy + s * 1.5);
-    g.fillTriangle(cx - s, cy, cx, cy + s * 1.5, cx - s, cy + s);
-    g.fillStyle(paletteNum(9), 1);
-    g.fillTriangle(cx + s, cy, cx, cy + s / 2, cx, cy + s * 1.5);
-    g.fillTriangle(cx + s, cy, cx, cy + s * 1.5, cx + s, cy + s);
+    this.titleObjects.push(g);
+    for (let y = 0; y < DESIGN_H; y++) {
+      for (let x = 0; x < WIDTH; x++) {
+        const edge = Math.min(x, y, WIDTH - 1 - x, DESIGN_H - 1 - y);
+        if (edge >= 4 || (x + y) % 2 !== 0) continue;
+        g.fillStyle(paletteNum(edge < 2 ? 11 : 14), 1);
+        g.fillRect(x, y, 1, 1);
+      }
+    }
 
-    const titleStyle = {
-      fontFamily: 'monospace',
-      fontSize: '26px',
-      fontStyle: 'bold',
-      color: PALETTE[10],
-    };
-    const jet = this.add.text(WIDTH / 2, 88, 'JET SET', titleStyle).setOrigin(0.5).setDepth(11);
-    jet.setShadow(2, 2, PALETTE[2], 0, true, true);
-    const willy = this.add.text(WIDTH / 2, 118, 'WILLY', titleStyle).setOrigin(0.5).setDepth(11);
-    willy.setShadow(2, 2, PALETTE[2], 0, true, true);
-    const press = this.add
-      .text(WIDTH / 2, 168, '++++ Press ENTER to Start ++++', {
-        fontFamily: 'monospace',
-        fontSize: '9px',
-        color: PALETTE[14],
-      })
-      .setOrigin(0.5)
-      .setDepth(11);
-    this.tweens.add({ targets: press, alpha: 0.15, duration: 450, yoyo: true, repeat: -1 });
-    this.titleObjects = [g, jet, willy, press];
+    const platformY = 124;
+    for (let i = 0; i < 10; i++) {
+      const tile = this.add.image((11 + i) * TILE, platformY, 'band-floor-14');
+      tile.setOrigin(0, 0);
+      tile.setDepth(10);
+      this.titleObjects.push(tile);
+    }
+    const logo = this.add.image(WIDTH / 2 - 8, platformY - 24, 'player-0');
+    logo.setOrigin(0, 0);
+    logo.setScale(2);
+    logo.setDepth(10);
+    this.titleObjects.push(logo);
+
+    const titleX = (WIDTH - 8 * TILE * 2) / 2;
+    const jet = new PixelText(this, {
+      x: titleX,
+      y: 36,
+      chars: 8,
+      scale: 2,
+      align: 'center',
+      depth: 11,
+      color: PALETTE[14],
+      shadow: { color: PALETTE[10], dx: 2, dy: 2 },
+    });
+    jet.setText('JET SET');
+    const willy = new PixelText(this, {
+      x: titleX,
+      y: 60,
+      chars: 8,
+      scale: 2,
+      align: 'center',
+      depth: 11,
+      color: PALETTE[14],
+      shadow: { color: PALETTE[10], dx: 2, dy: 2 },
+    });
+    willy.setText('WILLY');
+    const press = new PixelText(this, {
+      x: (WIDTH - 31 * TILE) / 2,
+      y: 156,
+      chars: 31,
+      align: 'center',
+      depth: 11,
+      color: PALETTE[14],
+    });
+    press.setText('++++ PRESS ENTER TO START ++++');
+    this.tweens.add({ targets: press.image, alpha: 0.15, duration: 450, yoyo: true, repeat: -1 });
+    this.titleTexts = [jet, willy, press];
   }
 
   private clearTitleOverlay(): void {
+    this.titleTexts.forEach(t => {
+      this.tweens.killTweensOf(t.image);
+      t.destroy();
+    });
+    this.titleTexts = [];
     this.tweens.killTweensOf(this.titleObjects);
     this.titleObjects.forEach(o => o.destroy());
     this.titleObjects = [];
   }
 
   restart(): void {
+    this.cancelPendingTransition();
+    this.dying = false;
+    this.playerSprite.setVisible(true);
     this.lives = LIVES;
     this.glassesCollected = 0;
     this.gameTime = 0;
@@ -412,12 +465,21 @@ export class GameScene extends Scene {
           const texKey = ch === '#' ? wallKey : ch === '=' ? floorKey : stepKey;
           const source = this.textures.get(texKey).getSourceImage();
           ctx.drawImage(source as unknown as CanvasImageSource, c * TILE, r * TILE);
-          if (ch === '#' && (r === 0 || room.map[r - 1][c] === '.')) {
-            ctx.fillStyle = PALETTE[14];
-            ctx.fillRect(c * TILE, r * TILE, TILE, 1);
+          if (ch === '#') {
+            const x0 = c * TILE;
+            const y0 = r * TILE;
+            if (r === 0 || room.map[r - 1][c] === '.') {
+              ctx.fillStyle = PALETTE[14];
+              ctx.fillRect(x0, y0, TILE, 1);
+            }
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            if (r === 0) ctx.fillRect(x0, y0 + TILE - 1, TILE, 1);
+            if (c === 0) ctx.fillRect(x0 + TILE - 1, y0, 1, TILE);
+            if (c === COLS - 1) ctx.fillRect(x0, y0, 1, TILE);
           }
         }
       }
+      this.drawAmbience(ctx, room);
       ctx.fillStyle = PALETTE[0];
       ctx.fillRect(0, HEIGHT, WIDTH, DESIGN_H - HEIGHT);
       this.textures.addCanvas(key, canvas);
@@ -425,6 +487,98 @@ export class GameScene extends Scene {
     this.staticImage = this.add.image(0, 0, key);
     this.staticImage.setOrigin(0, 0);
     this.staticImage.setDepth(0);
+  }
+
+  /** Bakes a palette-only dithered background treatment into the room's static canvas. */
+  private drawAmbience(ctx: CanvasRenderingContext2D, room: RoomDef): void {
+    const ambience = room.theme.ambience ?? 'wallpaper';
+    const px = (x: number, y: number, color: string): void => {
+      const c = Math.floor(x / TILE);
+      const r = Math.floor(y / TILE);
+      if (c < 1 || c >= COLS - 1 || r < 1 || r >= ROWS - 1) return;
+      if (room.map[r][c] !== '.') return;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+    };
+    switch (ambience) {
+      case 'wainscot': {
+        const railY = 15 * TILE;
+        const panelBottom = 22 * TILE - 2;
+        for (let x = TILE; x < WIDTH - TILE; x++) {
+          px(x, railY, PALETTE[5]);
+          px(x, railY + 1, PALETTE[0]);
+          px(x, panelBottom, 'rgba(0, 184, 184, 0.25)');
+          if (x % 8 === 3) {
+            for (let y = railY + 2; y < panelBottom; y++) {
+              px(x, y, 'rgba(0, 184, 184, 0.22)');
+            }
+          }
+        }
+        break;
+      }
+      case 'ice': {
+        for (let y = TILE; y < HEIGHT - TILE; y++) {
+          const band = Math.floor((y - TILE) / (TILE * 4));
+          const step = band === 0 ? 2 : band === 1 ? 4 : band === 2 ? 8 : 16;
+          for (let x = 0; x < WIDTH; x++) {
+            if ((x + y) % step === 0) px(x, y, 'rgba(0, 255, 255, 0.35)');
+          }
+        }
+        break;
+      }
+      case 'sky': {
+        const sunX = 27 * TILE + 4;
+        const sunY = 3 * TILE + 4;
+        const horizonY = 7 * TILE;
+        for (let y = TILE; y < horizonY; y++) {
+          for (let x = 0; x < WIDTH; x++) {
+            const d = Math.hypot(x - sunX, y - sunY);
+            if (d <= 3) px(x, y, PALETTE[14]);
+            else if (d <= 6 && (x + y) % 2 === 0) px(x, y, 'rgba(255, 255, 84, 0.5)');
+          }
+        }
+        for (let x = 0; x < WIDTH; x++) {
+          px(x, horizonY, 'rgba(255, 255, 84, 0.5)');
+          if (x % 2 === 0) px(x, horizonY + 1, 'rgba(255, 255, 84, 0.3)');
+        }
+        break;
+      }
+      case 'shafts': {
+        for (let y = 4 * TILE; y < 15 * TILE; y++) {
+          const t = y - 4 * TILE;
+          const left = 3 * TILE + t;
+          for (let x = left; x < left + 20; x++) {
+            if ((x + y) % 4 < 2) px(x, y, 'rgba(184, 184, 0, 0.35)');
+          }
+          const right = 27 * TILE - t;
+          for (let x = right - 20; x < right; x++) {
+            if ((x + y) % 4 < 2) px(x, y, 'rgba(184, 184, 0, 0.35)');
+          }
+        }
+        break;
+      }
+      case 'wallpaper':
+      default: {
+        const diamond = [
+          [4, 2],
+          [3, 3],
+          [5, 3],
+          [2, 4],
+          [6, 4],
+          [3, 5],
+          [5, 5],
+          [4, 6],
+        ];
+        for (let cy = 0; cy < ROWS; cy++) {
+          for (let cx = 0; cx < COLS; cx++) {
+            for (const [dx, dy] of diamond) {
+              px(cx * TILE + dx, cy * TILE + dy, 'rgba(0, 0, 180, 0.5)');
+            }
+          }
+        }
+        break;
+      }
+    }
   }
 
   private placeProps(room: RoomDef): void {
@@ -482,8 +636,8 @@ export class GameScene extends Scene {
   }
 
   private createGuardian(g: { col: number; row: number; type: 'patrol-h' | 'patrol-v' | 'bounce'; range: [number, number] }): GuardianState {
-    const texture = g.type === 'bounce' ? 'guardian-bounce' : 'guardian-patrol';
-    const sprite = this.add.image(g.col * TILE + 1, g.row * TILE - 1, texture);
+    const base = g.type === 'bounce' ? 'guardian-bounce' : 'guardian-patrol';
+    const sprite = this.add.image(g.col * TILE + 1, g.row * TILE - 1, base);
     sprite.setOrigin(0, 0);
     sprite.setDepth(3);
     return {
@@ -496,6 +650,9 @@ export class GameScene extends Scene {
       dir: 1,
       vy: 0,
       sprite,
+      base,
+      frame: 0,
+      animTimer: 0,
     };
   }
 
@@ -858,6 +1015,12 @@ export class GameScene extends Scene {
           g.vy = -260;
         }
       }
+      g.animTimer += dt;
+      if (g.animTimer >= 0.15) {
+        g.animTimer = 0;
+        g.frame = g.frame === 0 ? 1 : 0;
+        g.sprite.setTexture(g.frame === 0 ? g.base : `${g.base}-1`);
+      }
       g.sprite.setPosition(g.x + 1, g.y + 0.5);
     }
   }
@@ -936,7 +1099,7 @@ export class GameScene extends Scene {
   }
 
   private kill(reason: 'hazard' | 'guardian' | 'fall'): void {
-    if (this.status !== 'running') return;
+    if (this.status !== 'running' || this.dying || this.transitioning) return;
     this.lives--;
     this.gameEvents.onLivesChanged(this.lives);
     this.updateLivesStrip();
@@ -950,7 +1113,9 @@ export class GameScene extends Scene {
     } else {
       this.gameSound.death();
     }
-    this.respawn();
+    this.dying = true;
+    this.dieTimer = 0.6;
+    this.cameras.main.flash(250, 64, 64, 64);
   }
 
   private respawn(): void {
@@ -975,6 +1140,7 @@ export class GameScene extends Scene {
   // ------------------------------------------------------------------
 
   private updateTransitions(): void {
+    if (this.transitioning) return;
     const p = this.player;
     const cx = p.x + p.w / 2;
     const cy = p.y + p.h / 2;
@@ -1001,8 +1167,24 @@ export class GameScene extends Scene {
   }
 
   private transitionTo(targetId: string, entryDirection: ExitDirection): void {
+    if (this.transitioning) return;
+    this.transitioning = true;
     this.gameSound.roomTransition();
-    this.loadRoom(targetId, entryDirection);
+    const camera = this.cameras.main;
+    camera.once('camerafadeoutcomplete', () => {
+      this.loadRoom(targetId, entryDirection);
+      camera.fadeIn(150);
+      this.transitioning = false;
+    });
+    camera.fadeOut(150);
+  }
+
+  /** Aborts an in-flight room fade (restart / dev jump) so the camera cannot stay black. */
+  private cancelPendingTransition(): void {
+    if (!this.transitioning) return;
+    this.transitioning = false;
+    this.cameras.main.removeAllListeners('camerafadeoutcomplete');
+    this.cameras.main.resetFX();
   }
 
   private setStatus(status: GameStatus): void {
