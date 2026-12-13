@@ -7,8 +7,6 @@ export type RoomAmbience = 'wallpaper' | 'wainscot' | 'ice' | 'sky' | 'shafts';
 
 export interface RoomTheme {
   paper: number;
-  wall: number;
-  shelf: number;
   wallStyle?: string;
   floorStyle?: string;
   stepStyle?: string;
@@ -66,8 +64,6 @@ export interface RoomDef {
 const DEFAULT_ROPE_MAX_LENGTH = 156;
 const DEFAULT_THEME: RoomTheme = {
   paper: 0,
-  wall: 7,
-  shelf: 13,
   wallStyle: 'tile-brick-orange',
   floorStyle: 'band-floor-14',
   stepStyle: 'step-14',
@@ -180,8 +176,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { bottom: 'first-landing' },
     theme: {
       paper: 0,
-      wall: 7,
-      shelf: 13,
       wallStyle: 'tile-tile-cyan',
       floorStyle: 'band-floor-13',
       stepStyle: 'step-13',
@@ -210,8 +204,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { top: 'bathroom', bottom: 'the-hall' },
     theme: {
       paper: 0,
-      wall: 14,
-      shelf: 14,
       wallStyle: 'tile-wood',
       floorStyle: 'band-floor-14',
       stepStyle: 'step-14',
@@ -246,8 +238,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { top: 'first-landing', left: 'west-of-kitchen', right: 'the-chapel' },
     theme: {
       paper: 0,
-      wall: 14,
-      shelf: 6,
       wallStyle: 'tile-brick-orange',
       floorStyle: 'band-floor-6',
       stepStyle: 'step-6',
@@ -281,8 +271,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { right: 'the-hall', bottom: 'cold-store' },
     theme: {
       paper: 0,
-      wall: 14,
-      shelf: 12,
       wallStyle: 'tile-checker-green',
       floorStyle: 'band-floor-12',
       stepStyle: 'step-12',
@@ -315,8 +303,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { top: 'west-of-kitchen' },
     theme: {
       paper: 9,
-      wall: 13,
-      shelf: 13,
       wallStyle: 'tile-tile-cyan',
       floorStyle: 'band-floor-13',
       stepStyle: 'step-13',
@@ -359,8 +345,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { left: 'the-hall', bottom: 'the-beach' },
     theme: {
       paper: 0,
-      wall: 7,
-      shelf: 7,
       wallStyle: 'tile-brick-blue',
       floorStyle: 'band-floor-7',
       stepStyle: 'step-7',
@@ -394,8 +378,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { top: 'the-chapel', bottom: 'the-bedroom' },
     theme: {
       paper: 0,
-      wall: 14,
-      shelf: 6,
       wallStyle: 'tile-hatch-yellow',
       floorStyle: 'band-floor-6',
       stepStyle: 'step-6',
@@ -433,8 +415,6 @@ export const ROOM_SPECS: RoomSpec[] = [
     exits: { top: 'the-beach' },
     theme: {
       paper: 0,
-      wall: 13,
-      shelf: 14,
       wallStyle: 'tile-brick-blue',
       floorStyle: 'band-floor-14',
       stepStyle: 'step-14',

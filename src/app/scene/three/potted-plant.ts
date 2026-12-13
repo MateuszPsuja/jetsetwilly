@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeFiddleLeafTexture } from './materials';
+import { makeFiddleLeafTexture, makeRandom } from './materials';
 
 /**
  * Fiddle-leaf fig in a terracotta ceramic pot, stylised for the den: slender
@@ -40,14 +40,6 @@ const LEAF_SLOTS = [
   { t: 0.91, yaw: 4.8, tilt: 0.7, scale: 1.18 },
   { t: 0.97, yaw: 1.4, tilt: 0.55, scale: 1.26 },
 ];
-
-function makeRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
 
 export function createPottedPlant(): THREE.Group {
   const group = new THREE.Group();

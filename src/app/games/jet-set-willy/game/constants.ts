@@ -4,7 +4,7 @@ export const ROWS = 24;
 export const WIDTH = COLS * TILE;
 export const HEIGHT = ROWS * TILE;
 
-export const STRIP_ROWS = 3;
+const STRIP_ROWS = 3;
 export const TOTAL_ROWS = ROWS + STRIP_ROWS;
 export const STRIP_TOP_ROW = ROWS;
 export const DESIGN_W = WIDTH;

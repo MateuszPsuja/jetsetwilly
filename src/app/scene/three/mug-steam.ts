@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeSteamTexture } from './materials';
 
 /**
- * Animated steam wisps for a hot mug: three tiny textured planes looping a
+ * Animated steam wisps for a hot mug: tiny textured planes looping a
  * rise-and-fade cycle with a gentle sway. Local origin sits at the coffee
  * surface; call `update(elapsed)` once per frame.
  */

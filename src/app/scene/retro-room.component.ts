@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { JetSoundService } from '../games/jet-set-willy/game/sound.service';
+import { handleGameKeydown, handleGameKeyup } from '../games/jet-set-willy/game/keyboard';
 import type { GameStatus } from '../games/jet-set-willy/game/scene/GameScene';
 import { createPhaserCrtBridge, type PhaserCrtBridge } from './three/phaser-crt-bridge';
 import { RetroRoomScene } from './three/retro-room-scene';
@@ -72,7 +73,9 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
 
   onCanvasPointerDown(): void {
     this.sound.unlock();
-    if (this.status() === 'title') this.bridge?.scene.startGame();
+    // startGame also routes gameover/won back into a restart.
+    const status = this.status();
+    if (status !== 'paused' && status !== 'running') this.bridge?.scene.startGame();
   }
 
   toggleMute(): void {
@@ -80,86 +83,24 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
     this.muted.set(this.sound.toggleMute());
   }
 
+
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    const key = event.key;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(key)) {
-      event.preventDefault();
-    }
-    this.sound.unlock();
-    const scene = this.bridge?.scene;
-    if (!scene) return;
-    switch (key) {
-      case 'ArrowLeft':
-      case 'a':
-      case 'A':
-        scene.setLeft(true);
-        break;
-      case 'ArrowRight':
-      case 'd':
-      case 'D':
-        scene.setRight(true);
-        break;
-      case 'ArrowUp':
-      case 'w':
-      case 'W':
-        scene.setClimbUp(true);
-        break;
-      case 'ArrowDown':
-      case 's':
-      case 'S':
-        scene.setClimbDown(true);
-        break;
-      case ' ':
-        scene.pressJump();
-        break;
-      case 'Enter':
-        scene.startGame();
-        break;
-      case 'p':
-      case 'P':
-        scene.togglePause();
-        break;
-      case 'm':
-      case 'M':
-        this.toggleMute();
-        break;
-      case 'r':
-      case 'R':
+    handleGameKeydown(event, this.bridge?.scene ?? null, {
+      onGesture: () => this.sound.unlock(),
+      onPause: () => this.bridge?.scene?.togglePause(),
+      onMute: () => this.toggleMute(),
+      onRestart: () => {
+        const scene = this.bridge?.scene;
+        if (!scene) return;
         if (this.status() === 'title') scene.startGame();
         else scene.restart();
-        break;
-    }
+      },
+    });
   }
 
   @HostListener('window:keyup', ['$event'])
   onKeyup(event: KeyboardEvent): void {
-    const scene = this.bridge?.scene;
-    if (!scene) return;
-    switch (event.key) {
-      case 'ArrowLeft':
-      case 'a':
-      case 'A':
-        scene.setLeft(false);
-        break;
-      case 'ArrowRight':
-      case 'd':
-      case 'D':
-        scene.setRight(false);
-        break;
-      case 'ArrowUp':
-      case 'w':
-      case 'W':
-        scene.setClimbUp(false);
-        break;
-      case 'ArrowDown':
-      case 's':
-      case 'S':
-        scene.setClimbDown(false);
-        break;
-      case ' ':
-        scene.releaseJump();
-        break;
-    }
+    handleGameKeyup(this.bridge?.scene ?? null, event.key);
   }
 }

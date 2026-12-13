@@ -66,24 +66,6 @@
           </div>
         </div>
       }
-      @if (status === 'gameover') {
-        <div class="willy-overlay" role="alert" aria-live="assertive">
-          <h2 class="willy-overlay-title">Game Over</h2>
-          <p class="willy-overlay-text">{{ glasses }} / {{ totalGlasses }} glasses · {{ roomName }}</p>
-          <div class="willy-overlay-actions">
-            <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
-          </div>
-        </div>
-      }
-      @if (status === 'won') {
-        <div class="willy-overlay" role="status" aria-live="polite">
-          <h2 class="willy-overlay-title">Mansion Tidied!</h2>
-          <p class="willy-overlay-text">All {{ totalGlasses }} glasses collected</p>
-          <div class="willy-overlay-actions">
-            <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
-          </div>
-        </div>
-      }
     </div>
   </main>
 

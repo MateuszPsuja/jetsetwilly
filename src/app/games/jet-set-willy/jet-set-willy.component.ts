@@ -12,8 +12,8 @@ import Phaser from 'phaser';
 import { RouterLink } from '@angular/router';
 import { JetSoundService } from './game/sound.service';
 import { GameScene, type GameStatus, type GameEvents } from './game/scene/GameScene';
-import { LIVES, DESIGN_W, DESIGN_H, SCALE } from './game/constants';
-import { TOTAL_GLASSES } from './game/rooms';
+import { handleGameKeydown, handleGameKeyup } from './game/keyboard';
+import { buildPhaserConfig } from './game/phaser-config';
 
 @Component({
   selector: 'app-jet-set-willy',
@@ -31,76 +31,33 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
   private scene: GameScene | null = null;
 
   status: GameStatus = 'title';
-  lives = LIVES;
-  glasses = 0;
-  totalGlasses = TOTAL_GLASSES;
   muted = false;
-  roomName = 'Bathroom';
-
-  private roomJumpTimer: number | null = null;
-
-  get livesArray(): number[] {
-    return Array.from({ length: LIVES }, (_, i) => i);
-  }
 
   ngAfterViewInit(): void {
     const events: GameEvents = {
-      onLivesChanged: lives => {
-        this.lives = lives;
-      },
-      onGlassesChanged: (collected, total) => {
-        this.glasses = collected;
-        this.totalGlasses = total;
-      },
+      onLivesChanged: () => {},
+      onGlassesChanged: () => {},
       onStatusChanged: status => {
         this.status = status;
       },
-      onRoomChanged: (_roomId, roomName) => {
-        this.roomName = roomName;
-      },
+      onRoomChanged: () => {},
     };
     this.scene = new GameScene(this.sound, events);
-    this.game = new Phaser.Game({
-      type: Phaser.CANVAS,
-      width: DESIGN_W * SCALE,
-      height: DESIGN_H * SCALE,
-      parent: this.container.nativeElement,
-      scene: [this.scene],
-      pixelArt: true,
-      backgroundColor: '#000000',
-      render: {
-        roundPixels: true,
-      },
-    });
+    this.game = new Phaser.Game(
+      buildPhaserConfig(this.container.nativeElement, [this.scene])
+    );
     this.scheduleRoomJumpFromQuery();
   }
 
   /** Dev/validation aid: `?room=<id>` starts the game and jumps straight to that room. */
   private scheduleRoomJumpFromQuery(): void {
     const roomId = new URLSearchParams(window.location.search).get('room');
-    if (!roomId || !this.scene) return;
     const scene = this.scene;
-    const start = Date.now();
-    this.roomJumpTimer = window.setInterval(() => {
-      const collectibles = (scene as unknown as { collectibles?: unknown[] }).collectibles;
-      if (collectibles?.length) {
-        this.clearRoomJumpTimer();
-        scene.jumpToRoom(roomId);
-      } else if (Date.now() - start > 5000) {
-        this.clearRoomJumpTimer();
-      }
-    }, 50);
-  }
-
-  private clearRoomJumpTimer(): void {
-    if (this.roomJumpTimer !== null) {
-      clearInterval(this.roomJumpTimer);
-      this.roomJumpTimer = null;
-    }
+    if (!roomId || !scene) return;
+    void scene.whenReady().then(() => scene.jumpToRoom(roomId));
   }
 
   ngOnDestroy(): void {
-    this.clearRoomJumpTimer();
     this.sound.stopMusic();
     this.game?.destroy(true, false);
     this.game = null;
@@ -127,7 +84,8 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   onGamePointerDown(): void {
     this.sound.unlock();
-    if (this.status === 'title') this.scene?.startGame();
+    // startGame also routes gameover/won back into a restart.
+    if (this.status !== 'paused' && this.status !== 'running') this.scene?.startGame();
   }
 
   toggleMute(): void {
@@ -154,80 +112,16 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    const key = event.key;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(key)) {
-      event.preventDefault();
-    }
-    this.sound.unlock();
-    switch (key) {
-      case 'ArrowLeft':
-      case 'a':
-      case 'A':
-        this.scene?.setLeft(true);
-        break;
-      case 'ArrowRight':
-      case 'd':
-      case 'D':
-        this.scene?.setRight(true);
-        break;
-      case 'ArrowUp':
-      case 'w':
-      case 'W':
-        this.scene?.setClimbUp(true);
-        break;
-      case 'ArrowDown':
-      case 's':
-      case 'S':
-        this.scene?.setClimbDown(true);
-        break;
-      case ' ':
-        this.scene?.pressJump();
-        break;
-      case 'Enter':
-        this.scene?.startGame();
-        break;
-      case 'p':
-      case 'P':
-        this.togglePause();
-        break;
-      case 'm':
-      case 'M':
-        this.toggleMute();
-        break;
-      case 'r':
-      case 'R':
-        this.restart();
-        break;
-    }
+    handleGameKeydown(event, this.scene, {
+      onGesture: () => this.sound.unlock(),
+      onPause: () => this.togglePause(),
+      onMute: () => this.toggleMute(),
+      onRestart: () => this.restart(),
+    });
   }
 
   @HostListener('window:keyup', ['$event'])
   onKeyup(event: KeyboardEvent): void {
-    const key = event.key;
-    switch (key) {
-      case 'ArrowLeft':
-      case 'a':
-      case 'A':
-        this.scene?.setLeft(false);
-        break;
-      case 'ArrowRight':
-      case 'd':
-      case 'D':
-        this.scene?.setRight(false);
-        break;
-      case 'ArrowUp':
-      case 'w':
-      case 'W':
-        this.scene?.setClimbUp(false);
-        break;
-      case 'ArrowDown':
-      case 's':
-      case 'S':
-        this.scene?.setClimbDown(false);
-        break;
-      case ' ':
-        this.scene?.releaseJump();
-        break;
-    }
+    handleGameKeyup(this.scene, event.key);
   }
 }

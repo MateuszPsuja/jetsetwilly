@@ -75,6 +75,17 @@ export class JetSoundService {
     this.musicTrack = null;
   }
 
+  /** Pause playback but keep the track and note index for resumeMusic(). */
+  pauseMusic(): void {
+    this.stopScheduler();
+  }
+
+  /** Resume the paused track from where it stopped; no-op without a track. */
+  resumeMusic(): void {
+    if (this.musicTrack === null) return;
+    this.beginMusic();
+  }
+
   private beginMusic(): void {
     if (this.musicTimer !== null || this.musicTrack === null) return;
     const ctx = this.ensure();

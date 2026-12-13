@@ -106,6 +106,8 @@ const ROPE_REGRAB_COOLDOWN = 0.35;
 export class GameScene extends Scene {
   private room!: RoomDef;
   private entryDirection: ExitDirection | null = null;
+  private sceneReady = false;
+  private readyResolvers: (() => void)[] = [];
   private player!: PlayerState;
   private ropes: RopeState[] = [];
   private guardians: GuardianState[] = [];
@@ -121,6 +123,8 @@ export class GameScene extends Scene {
   private lifeSprites: GameObjects.Image[] = [];
   private titleObjects: GameObjects.GameObject[] = [];
   private titleTexts: PixelText[] = [];
+  private endOverlayObjects: GameObjects.GameObject[] = [];
+  private endTexts: PixelText[] = [];
 
   private lives = LIVES;
   private glassesCollected = 0;
@@ -161,6 +165,15 @@ export class GameScene extends Scene {
     this.loadRoom('bathroom', null);
     this.setStatus('title');
     this.drawTitleOverlay();
+    this.sceneReady = true;
+    this.readyResolvers.forEach(resolve => resolve());
+    this.readyResolvers = [];
+  }
+
+  /** Resolves once the scene has booted and the first room is loaded. */
+  whenReady(): Promise<void> {
+    if (this.sceneReady) return Promise.resolve();
+    return new Promise<void>(resolve => this.readyResolvers.push(resolve));
   }
 
   private buildStatusStrip(): void {
@@ -278,7 +291,7 @@ export class GameScene extends Scene {
   }
 
   pressJump(): void {
-    if (this.status === 'title') {
+    if (this.status === 'title' || this.status === 'gameover' || this.status === 'won') {
       this.startGame();
       return;
     }
@@ -300,6 +313,10 @@ export class GameScene extends Scene {
   }
 
   startGame(): void {
+    if (this.status === 'gameover' || this.status === 'won') {
+      this.restart();
+      return;
+    }
     if (this.status !== 'title') return;
     this.clearTitleOverlay();
     this.setStatus('running');
@@ -387,6 +404,68 @@ export class GameScene extends Scene {
     this.tweens.killTweensOf(this.titleObjects);
     this.titleObjects.forEach(o => o.destroy());
     this.titleObjects = [];
+  }
+
+  /** In-canvas end screen (game over / won): pixel text over a dim wash. */
+  private drawEndOverlay(kind: 'gameover' | 'won'): void {
+    this.clearEndOverlay();
+    const wash = this.add.graphics();
+    wash.setDepth(12);
+    wash.fillStyle(paletteNum(0), 0.72);
+    wash.fillRect(0, 0, WIDTH, DESIGN_H);
+    this.endOverlayObjects.push(wash);
+
+    const title = kind === 'won' ? 'MANSION TIDIED!' : 'GAME OVER';
+    const heading = new PixelText(this, {
+      x: (WIDTH - title.length * TILE * 2) / 2,
+      y: 84,
+      chars: title.length,
+      scale: 2,
+      align: 'center',
+      depth: 13,
+      color: kind === 'won' ? PALETTE[12] : PALETTE[10],
+      shadow: { color: PALETTE[0], dx: 2, dy: 2 },
+    });
+    heading.setText(title);
+    this.endTexts.push(heading);
+
+    const stats = new PixelText(this, {
+      x: (WIDTH - 24 * TILE) / 2,
+      y: 112,
+      chars: 24,
+      align: 'center',
+      depth: 13,
+      color: PALETTE[14],
+    });
+    stats.setText(
+      kind === 'won'
+        ? `ALL ${TOTAL_GLASSES} GLASSES FOUND`
+        : `GLASSES ${String(this.glassesCollected).padStart(3, '0')} OF ${TOTAL_GLASSES}`
+    );
+    this.endTexts.push(stats);
+
+    const press = new PixelText(this, {
+      x: (WIDTH - 22 * TILE) / 2,
+      y: 148,
+      chars: 22,
+      align: 'center',
+      depth: 13,
+      color: PALETTE[14],
+    });
+    press.setText('PRESS ENTER TO RESTART');
+    this.tweens.add({ targets: press.image, alpha: 0.15, duration: 450, yoyo: true, repeat: -1 });
+    this.endTexts.push(press);
+  }
+
+  private clearEndOverlay(): void {
+    this.endTexts.forEach(t => {
+      this.tweens.killTweensOf(t.image);
+      t.destroy();
+    });
+    this.endTexts = [];
+    this.tweens.killTweensOf(this.endOverlayObjects);
+    this.endOverlayObjects.forEach(o => o.destroy());
+    this.endOverlayObjects = [];
   }
 
   restart(): void {
@@ -763,26 +842,34 @@ export class GameScene extends Scene {
     }
   }
 
+  /**
+   * Vertical move in sub-steps of at most TILE/2. The max fall per frame
+   * (~14 px at MAX_FALL_SPEED with a 1/30 s clamp) is wider than an 8 px
+   * tile, so testing only the final position would let a fast fall tunnel
+   * straight through a one-tile platform.
+   */
   private moveY(p: PlayerState, dy: number): void {
     p.grounded = false;
-    const prevY = p.y;
-    p.y += dy;
-    if (this.collidesAt(p.x, p.y)) {
-      if (dy > 0) {
-        const r = Math.floor((p.y + p.h) / TILE);
-        p.y = r * TILE - p.h;
-        p.grounded = true;
+    const maxStep = TILE / 2;
+    let remaining = dy;
+    while (remaining !== 0) {
+      const step = Math.sign(remaining) * Math.min(Math.abs(remaining), maxStep);
+      remaining -= step;
+      p.y += step;
+      if (this.collidesAt(p.x, p.y)) {
+        if (step > 0) {
+          const r = Math.floor((p.y + p.h) / TILE);
+          p.y = r * TILE - p.h;
+          p.grounded = true;
+        } else {
+          const r = Math.floor(p.y / TILE);
+          p.y = (r + 1) * TILE;
+        }
         p.vy = 0;
-      } else if (dy < 0) {
-        const r = Math.floor(p.y / TILE);
-        p.y = (r + 1) * TILE;
-        p.vy = 0;
-      } else {
-        p.y = prevY;
+        return;
       }
-    } else {
-      p.grounded = this.isGrounded(p);
     }
+    p.grounded = this.isGrounded(p);
   }
 
   private isGrounded(p: PlayerState): boolean {
@@ -1119,20 +1206,10 @@ export class GameScene extends Scene {
   }
 
   private respawn(): void {
-    this.ropes.forEach(r => {
-      r.line.destroy();
-      r.anchorDot.destroy();
-    });
-    this.guardians.forEach(g => g.sprite.destroy());
-    this.hazards.forEach(h => h.sprite.destroy());
-    this.ropes = this.room.ropes.map(rope => this.createRope(rope));
-    this.guardians = this.room.guardians.map(g => this.createGuardian(g));
-    this.hazards = this.room.hazards.map(h => this.createHazard(h));
-    for (const c of this.collectibles) {
-      c.sprite.setVisible(!c.collected);
-    }
-    this.player.grabbed = null;
-    this.spawnPlayer(this.entryDirection);
+    // Reloading the current room rebuilds ropes/guardians/hazards and
+    // restores collectible visibility from collectedIds; spawnPlayer (via
+    // loadRoom) resets the player state including any rope grab.
+    this.loadRoom(this.room.id, this.entryDirection);
   }
 
   // ------------------------------------------------------------------
@@ -1188,12 +1265,27 @@ export class GameScene extends Scene {
   }
 
   private setStatus(status: GameStatus): void {
+    const previous = this.status;
     this.status = status;
     this.gameEvents.onStatusChanged(status);
+    if (status === 'gameover' || status === 'won') {
+      this.drawEndOverlay(status);
+    } else {
+      this.clearEndOverlay();
+    }
     if (status === 'title') {
       this.gameSound.startMusic('title');
     } else if (status === 'running') {
-      this.gameSound.startMusic('game');
+      // Unpausing continues the in-game tune from its note index instead of
+      // rewinding it to the start.
+      if (previous === 'paused') this.gameSound.resumeMusic();
+      else this.gameSound.startMusic('game');
+      // Keys held across the pause must not produce a phantom press edge
+      // (prevInputState only advances while the game is running).
+      this.prevInputState.left = this.inputState.left;
+      this.prevInputState.right = this.inputState.right;
+    } else if (status === 'paused') {
+      this.gameSound.pauseMusic();
     } else {
       this.gameSound.stopMusic();
     }

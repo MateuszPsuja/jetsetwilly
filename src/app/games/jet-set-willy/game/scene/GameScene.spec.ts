@@ -19,9 +19,10 @@ const soundStub = {
   death: vi.fn(),
   roomTransition: vi.fn(),
   unlock: vi.fn(),
-  setMute: vi.fn(),
   startMusic: vi.fn(),
   stopMusic: vi.fn(),
+  pauseMusic: vi.fn(),
+  resumeMusic: vi.fn(),
 } as unknown as JetSoundService;
 
 describe('GameScene', () => {
@@ -52,18 +53,7 @@ describe('GameScene', () => {
       pixelArt: true,
       backgroundColor: '#000000',
     });
-    await new Promise<void>((resolve, reject) => {
-      const start = Date.now();
-      const timer = setInterval(() => {
-        if ((scene as unknown as { collectibles?: unknown[] }).collectibles?.length) {
-          clearInterval(timer);
-          resolve();
-        } else if (Date.now() - start > 5000) {
-          clearInterval(timer);
-          reject(new Error('GameScene did not become ready'));
-        }
-      }, 50);
-    });
+    await scene.whenReady();
   });
 
   afterEach(() => {
@@ -90,7 +80,7 @@ describe('GameScene', () => {
     );
     expect(item.collected).toBe(true);
     expect(item.sprite.visible).toBe(false);
-    expect(glassesEvents).toEqual([[1, 24]]);
+    expect(glassesEvents).toEqual([[1, TOTAL_GLASSES]]);
   });
 
   it('ignores non-overlapping positions and repeat pickups', () => {
@@ -111,7 +101,7 @@ describe('GameScene', () => {
     s.player.y = 104;
     update(0, 0.016);
     update(0, 0.016);
-    expect(glassesEvents).toEqual([[1, 24]]);
+    expect(glassesEvents).toEqual([[1, TOTAL_GLASSES]]);
   });
 
   it('never places a collectible inside a solid tile', () => {
@@ -129,8 +119,6 @@ describe('GameScene', () => {
       const room = ROOM_MAP[spec.id];
       expect(room.theme).toBeDefined();
       expect(typeof room.theme.paper).toBe('number');
-      expect(typeof room.theme.wall).toBe('number');
-      expect(typeof room.theme.shelf).toBe('number');
     }
   });
 
@@ -189,6 +177,7 @@ describe('GameScene', () => {
   });
 
   it('still has 24 collectibles in total', () => {
+    // Content guard: intentionally a literal so accidental room edits fail.
     expect(TOTAL_GLASSES).toBe(24);
   });
 });

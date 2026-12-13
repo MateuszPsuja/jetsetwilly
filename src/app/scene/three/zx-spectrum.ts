@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { makeCanvasTexture } from './materials';
+import { makeCanvasTexture, makeRandom } from './materials';
 
 /**
  * ZX Spectrum 48K "toaster": black case to the real 1982 leaflet
@@ -149,7 +149,7 @@ const INK = {
   white: '#f0efe6',
 };
 
-type DeckGlyph = 'square' | 'arrowL' | 'arrowR' | 'arrowU' | 'arrowD';
+type DeckGlyph = 'arrowL' | 'arrowR' | 'arrowU' | 'arrowD';
 
 interface DeckLegend {
   text?: string;
@@ -346,9 +346,6 @@ function drawGlyph(
   const half = size / 2;
   ctx.beginPath();
   switch (glyph) {
-    case 'square':
-      ctx.rect(cx - half, cy - half, size, size);
-      break;
     case 'arrowL':
       ctx.moveTo(cx - half, cy);
       ctx.lineTo(cx + half * 0.8, cy - half);
@@ -831,11 +828,7 @@ function makeCaseSpeckleTexture(): THREE.CanvasTexture {
   return makeCanvasTexture(256, 256, (ctx, w, h) => {
     ctx.fillStyle = '#0e0e11';
     ctx.fillRect(0, 0, w, h);
-    let state = 777;
-    const rand = (): number => {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      return state / 4294967296;
-    };
+    const rand = makeRandom(777);
     ctx.globalAlpha = 0.06;
     for (let i = 0; i < 2200; i++) {
       ctx.fillStyle = rand() > 0.5 ? '#2e2e33' : '#0a0a0c';

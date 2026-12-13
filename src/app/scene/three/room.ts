@@ -109,6 +109,26 @@ export function createRoom(): Room {
   });
   const deskLegMaterial = new THREE.MeshStandardMaterial({ color: 0x241608, roughness: 0.6 });
 
+  // Shared cassette-tape resources: dark shell, printed label facing up.
+  const cassetteShellMaterial = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
+  const cassetteLabelMaterial = new THREE.MeshStandardMaterial({
+    map: makeCassetteTexture(),
+    roughness: 0.8,
+  });
+  const cassetteBodyGeo = new THREE.BoxGeometry(0.1, 0.011, 0.068);
+  const cassetteLabelGeo = new THREE.PlaneGeometry(0.094, 0.062);
+  const makeCassette = (): THREE.Group => {
+    const tape = new THREE.Group();
+    const shell = new THREE.Mesh(cassetteBodyGeo, cassetteShellMaterial);
+    shell.castShadow = true;
+    shell.receiveShadow = true;
+    const label = new THREE.Mesh(cassetteLabelGeo, cassetteLabelMaterial);
+    label.rotation.x = -Math.PI / 2;
+    label.position.y = 0.0056;
+    tape.add(shell, label);
+    return tape;
+  };
+
   // ------------------------------------------------------------------
   // Shell: floor, walls, ceiling, skirting
   // ------------------------------------------------------------------
@@ -227,22 +247,8 @@ export function createRoom(): Room {
   boxC.rotation.set(0, -0.15, -0.16);
   shelf.add(boxC);
 
-  const shelfCassetteShell = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
-  const shelfCassetteLabel = new THREE.MeshStandardMaterial({
-    map: makeCassetteTexture(),
-    roughness: 0.8,
-  });
-  const shelfCassetteGeo = new THREE.BoxGeometry(0.1, 0.011, 0.068);
-  const shelfLabelGeo = new THREE.PlaneGeometry(0.094, 0.062);
   for (let i = 0; i < 3; i++) {
-    const tape = new THREE.Group();
-    const shellMesh = new THREE.Mesh(shelfCassetteGeo, shelfCassetteShell);
-    shellMesh.castShadow = true;
-    shellMesh.receiveShadow = true;
-    const label = new THREE.Mesh(shelfLabelGeo, shelfCassetteLabel);
-    label.rotation.x = -Math.PI / 2;
-    label.position.y = 0.0056;
-    tape.add(shellMesh, label);
+    const tape = makeCassette();
     tape.position.set(-0.115, 0.014 + 0.0055 + i * 0.0112, 0.13);
     tape.rotation.y = 0.2 + i * 0.14;
     shelf.add(tape);
@@ -281,22 +287,7 @@ export function createRoom(): Room {
   // ------------------------------------------------------------------
   // Cassette tapes (stacked, front-left of the desk)
   // ------------------------------------------------------------------
-  const cassetteShell = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
-  const cassetteLabel = new THREE.MeshStandardMaterial({
-    map: makeCassetteTexture(),
-    roughness: 0.8,
-  });
-  const cassetteGeo = new THREE.BoxGeometry(0.1, 0.011, 0.068);
-  const labelGeo = new THREE.PlaneGeometry(0.094, 0.062);
-
-  const cassette1 = new THREE.Group();
-  const shell1 = new THREE.Mesh(cassetteGeo, cassetteShell);
-  shell1.castShadow = true;
-  shell1.receiveShadow = true;
-  const label1 = new THREE.Mesh(labelGeo, cassetteLabel);
-  label1.rotation.x = -Math.PI / 2;
-  label1.position.y = 0.0056;
-  cassette1.add(shell1, label1);
+  const cassette1 = makeCassette();
   cassette1.position.set(-0.42, DESK_TOP_Y + 0.0055, -1.55);
   cassette1.rotation.y = 0.35;
   group.add(cassette1);

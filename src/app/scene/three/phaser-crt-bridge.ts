@@ -6,6 +6,7 @@ import {
   type GameEvents,
 } from '../../games/jet-set-willy/game/scene/GameScene';
 import { DESIGN_W, DESIGN_H, SCALE } from '../../games/jet-set-willy/game/constants';
+import { buildPhaserConfig } from '../../games/jet-set-willy/game/phaser-config';
 
 /**
  * Runs the real Phaser Jet Set Willy game offscreen (Canvas renderer at the
@@ -43,18 +44,7 @@ export function createPhaserCrtBridge(
   document.body.appendChild(holder);
 
   const scene = new GameScene(sound, events);
-  const game = new Phaser.Game({
-    type: Phaser.CANVAS,
-    width,
-    height,
-    parent: holder,
-    scene: [scene],
-    pixelArt: true,
-    backgroundColor: '#000000',
-    render: {
-      roundPixels: true,
-    },
-  });
+  const game = new Phaser.Game(buildPhaserConfig(holder, [scene]));
 
   const resolution = new THREE.Vector2(width, height);
 

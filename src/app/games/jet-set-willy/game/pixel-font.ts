@@ -3,7 +3,7 @@ import type { GameObjects, Scene, Textures } from 'phaser';
 const GLYPH_ORDER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :+.-';
 const GLYPH_COLS = 8;
 const GLYPH_CELL = 8;
-export const GLYPH_ATLAS_KEY = 'pixel-font-atlas';
+const GLYPH_ATLAS_KEY = 'pixel-font-atlas';
 
 const GLYPHS: Record<string, string[]> = {
   A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
@@ -73,7 +73,7 @@ function buildWhiteAtlas(): HTMLCanvasElement {
   return canvas;
 }
 
-export function ensureGlyphAtlas(scene: Scene): void {
+function ensureGlyphAtlas(scene: Scene): void {
   if (!whiteAtlas) whiteAtlas = buildWhiteAtlas();
   if (!scene.textures.exists(GLYPH_ATLAS_KEY)) {
     scene.textures.addCanvas(GLYPH_ATLAS_KEY, whiteAtlas);

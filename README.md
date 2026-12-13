@@ -63,4 +63,4 @@ docs/
 - External dependencies: [Phaser](https://phaser.io/) (`phaser ^4.3.0`) for the game and
   [three.js](https://threejs.org/) (`three ^0.187.0`) for the 3D room; both stay in lazy route
   chunks so the initial bundle is unaffected.
-- The two `*.spec.ts` files are Jasmine/Karma-style tests kept from the original app for reference. They are excluded from production builds by `tsconfig.app.json`; the scaffold's Vitest runner does not support Jasmine matchers (`toBeTrue`, `jasmine.createSpy`), so `ng test` fails on them until they are ported to Vitest.
+- Tests run with Vitest (`ng test`, jsdom environment); `src/test-setup.ts` shims the jsdom gaps Phaser needs (canvas feature detection, image load events, `requestAnimationFrame`).
