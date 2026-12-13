@@ -3,7 +3,9 @@
 }
 
 .willy-page {
-  height: calc(100vh - var(--header-h));
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
@@ -11,13 +13,32 @@
   box-sizing: border-box;
   overflow: auto;
   color: var(--text-primary);
+  /* Tiled star field + warm spotlight behind the screen + cool corner glow + vignette. */
   background:
-    radial-gradient(1100px 520px at 78% -12%, rgba(45, 212, 191, 0.08), transparent 60%),
-    radial-gradient(820px 480px at -8% 112%, rgba(96, 165, 250, 0.09), transparent 55%);
+    radial-gradient(1px 1px at 22px 34px, rgba(244, 236, 217, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 128px 96px, rgba(244, 236, 217, 0.3) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 206px 44px, rgba(255, 255, 84, 0.42) 50%, transparent 51%),
+    radial-gradient(1px 1px at 76px 178px, rgba(244, 236, 217, 0.26) 50%, transparent 51%),
+    radial-gradient(1px 1px at 176px 206px, rgba(244, 236, 217, 0.38) 50%, transparent 51%),
+    radial-gradient(880px 500px at 50% 40%, rgba(255, 255, 84, 0.07), transparent 62%),
+    radial-gradient(700px 420px at 6% 110%, rgba(96, 165, 250, 0.08), transparent 55%),
+    radial-gradient(135% 105% at 50% 42%, transparent 52%, rgba(0, 0, 0, 0.55) 100%),
+    var(--surface-1);
+  background-repeat: repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size:
+    250px 230px,
+    250px 230px,
+    250px 230px,
+    250px 230px,
+    250px 230px,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%;
 }
 
 /* ------------------------------------------------------------------
-   Top bar
+   Top bar — back link + quiet icon controls
    ------------------------------------------------------------------ */
 
 .willy-topbar {
@@ -25,19 +46,40 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  flex-shrink: 0;
 }
 
-.willy-title {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
+.willy-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: rgba(10, 9, 7, 0.66);
+  backdrop-filter: blur(6px);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 130ms, border-color 130ms, background 130ms;
 
-.willy-subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
+  svg {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: var(--accent);
+    border-color: rgba(255, 255, 84, 0.45);
+    background: var(--accent-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-ring);
+    outline-offset: 2px;
+  }
 }
 
 .willy-topbar-actions {
@@ -53,7 +95,8 @@
   height: 2.25rem;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
-  background: var(--surface-2);
+  background: rgba(10, 9, 7, 0.66);
+  backdrop-filter: blur(6px);
   color: var(--text-secondary);
   cursor: pointer;
   transition: color 130ms, border-color 130ms, background 130ms;
@@ -71,31 +114,21 @@
 
   &[aria-pressed='true'] {
     color: var(--accent);
-    border-color: rgba(45, 212, 191, 0.4);
+    border-color: rgba(255, 255, 84, 0.4);
     background: var(--accent-soft);
   }
 }
 
 /* ------------------------------------------------------------------
-   Layout
+   Board
    ------------------------------------------------------------------ */
 
 .willy-layout {
   flex: 1;
   min-height: 0;
   display: flex;
-  gap: 1.25rem;
-  align-items: stretch;
-}
-
-.willy-board-area {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.35rem;
 }
 
 .willy-board-frame {
@@ -104,14 +137,16 @@
   /* Displayed ~15% larger than the native 768x648 canvas; capped so it also
      fits shorter viewports without forcing page scroll. */
   width: min(100%, 884px);
-  max-width: calc((100vh - var(--header-h, 0px) - 130px) * 1.185);
+  max-width: calc((100vh - 185px) * 1.185);
+  max-width: calc((100dvh - 185px) * 1.185);
   padding: 0.45rem;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-menu);
   box-shadow:
-    0 18px 48px -18px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 0 80px -24px rgba(255, 255, 84, 0.3),
+    0 26px 64px -26px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .willy-game-container {
@@ -193,132 +228,12 @@
 .willy-btn-primary {
   background: var(--accent);
   border-color: transparent;
-  color: #06231e;
+  color: #241f00;
 
   &:hover {
-    background: #4be3d1;
+    background: #ffff85;
     border-color: transparent;
   }
-}
-
-/* ------------------------------------------------------------------
-   Side panel
-   ------------------------------------------------------------------ */
-
-.willy-side {
-  width: 250px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-subtle) transparent;
-}
-
-.willy-panel {
-  background: var(--surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-menu);
-  padding: 1rem 1.1rem;
-}
-
-.willy-eyebrow {
-  margin: 0 0 0.65rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--text-muted);
-}
-
-.willy-score {
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.willy-lives {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-.willy-life {
-  color: #ff4d6d;
-  text-shadow: 0 0 8px rgba(255, 77, 109, 0.45);
-}
-
-.willy-life-spent {
-  color: rgba(255, 255, 255, 0.18);
-  text-shadow: none;
-}
-
-.willy-stat-row {
-  display: flex;
-  gap: 1.5rem;
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.willy-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.willy-stat-label {
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.willy-stat-value {
-  font-size: 1.1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.willy-next-canvas {
-  display: block;
-  margin: 0 auto;
-  border-radius: 8px;
-  background: #0c1119;
-}
-
-.willy-controls-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-}
-
-.willy-keys {
-  display: inline-flex;
-  gap: 0.25rem;
-  margin-right: 0.4rem;
-}
-
-kbd {
-  display: inline-block;
-  padding: 0.1rem 0.4rem;
-  border-radius: 5px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 0.7rem;
 }
 
 /* ------------------------------------------------------------------
@@ -329,16 +244,20 @@ kbd {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .willy-touch-btn {
   aspect-ratio: 1.5 / 1;
+  /* Keeps the thumb row from eating the whole screen on wide/short viewports. */
+  max-height: 3.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-menu);
   border: 1px solid var(--border-subtle);
-  background: var(--surface-2);
+  background: rgba(10, 9, 7, 0.66);
+  backdrop-filter: blur(6px);
   color: var(--text-primary);
   cursor: pointer;
   touch-action: none;
@@ -349,7 +268,7 @@ kbd {
 
   &:active {
     background: var(--accent-soft);
-    border-color: rgba(45, 212, 191, 0.45);
+    border-color: rgba(255, 255, 84, 0.45);
     color: var(--accent);
   }
 
@@ -363,32 +282,14 @@ kbd {
   .willy-touch-controls {
     display: none;
   }
+
+  .willy-board-frame {
+    max-width: calc((100vh - 150px) * 1.185);
+    max-width: calc((100dvh - 150px) * 1.185);
+  }
 }
 
 @media (max-width: 880px) {
-  .willy-layout {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .willy-side {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .willy-panel {
-    flex: 1 1 140px;
-  }
-
-  .willy-controls-panel {
-    display: none;
-  }
-
-  .willy-board-area {
-    min-height: 320px;
-  }
-
   .willy-page {
     gap: 0.75rem;
     padding: 0.875rem 0.875rem 1rem;

@@ -1,9 +1,13 @@
 <div class="willy-page">
   <header class="willy-topbar">
-    <div class="willy-heading">
-      <h1 class="willy-title">Jet Set Willy</h1>
-      <p class="willy-subtitle">{{ roomName }} · ZX Spectrum style</p>
-    </div>
+    <a class="willy-back" routerLink="/" aria-label="Back to the 3D room">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+      <span>Back</span>
+    </a>
     <div class="willy-topbar-actions">
       <button type="button" class="willy-icon-btn" (click)="togglePause()"
         [attr.aria-label]="status === 'paused' ? 'Resume' : 'Pause'"
@@ -46,72 +50,42 @@
     </div>
   </header>
 
-  <div class="willy-layout">
-    <div class="willy-board-area">
-      <div class="willy-board-frame">
-        <div #gameContainer class="willy-game-container"
-          [class.willy-game-container-title]="status === 'title'"
-          (pointerdown)="onGamePointerDown()"
-          aria-label="Jet Set Willy game"></div>
-        @if (status === 'paused') {
-          <div class="willy-overlay" role="status" aria-live="polite">
-            <h2 class="willy-overlay-title">Paused</h2>
-            <p class="willy-overlay-text">The mansion is frozen. Take a breath.</p>
-            <div class="willy-overlay-actions">
-              <button type="button" class="willy-btn willy-btn-primary" (click)="togglePause()">Resume</button>
-              <button type="button" class="willy-btn" (click)="restart()">Restart</button>
-            </div>
+  <main class="willy-layout">
+    <div class="willy-board-frame">
+      <div #gameContainer class="willy-game-container"
+        [class.willy-game-container-title]="status === 'title'"
+        (pointerdown)="onGamePointerDown()"
+        aria-label="Jet Set Willy game"></div>
+      @if (status === 'paused') {
+        <div class="willy-overlay" role="status" aria-live="polite">
+          <h2 class="willy-overlay-title">Paused</h2>
+          <p class="willy-overlay-text">The mansion is frozen. Take a breath.</p>
+          <div class="willy-overlay-actions">
+            <button type="button" class="willy-btn willy-btn-primary" (click)="togglePause()">Resume</button>
+            <button type="button" class="willy-btn" (click)="restart()">Restart</button>
           </div>
-        }
-        @if (status === 'gameover') {
-          <div class="willy-overlay" role="alert" aria-live="assertive">
-            <h2 class="willy-overlay-title">Game Over</h2>
-            <p class="willy-overlay-text">{{ glasses }} / {{ totalGlasses }} glasses · {{ roomName }}</p>
-            <div class="willy-overlay-actions">
-              <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
-            </div>
-          </div>
-        }
-        @if (status === 'won') {
-          <div class="willy-overlay" role="status" aria-live="polite">
-            <h2 class="willy-overlay-title">Mansion Tidied!</h2>
-            <p class="willy-overlay-text">All {{ totalGlasses }} glasses collected</p>
-            <div class="willy-overlay-actions">
-              <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-
-    <aside class="willy-side" aria-label="Game stats">
-      <section class="willy-panel" aria-labelledby="willy-lives-heading">
-        <h2 class="willy-eyebrow" id="willy-lives-heading">Lives</h2>
-        <div class="willy-lives" aria-label="Lives remaining">
-          @for (life of livesArray; track $index) {
-            <span class="willy-life" [class.willy-life-spent]="$index >= lives">♥</span>
-          }
         </div>
-      </section>
-
-      <section class="willy-panel" aria-labelledby="willy-glasses-heading">
-        <h2 class="willy-eyebrow" id="willy-glasses-heading">Glasses</h2>
-        <div class="willy-score">{{ glasses }} / {{ totalGlasses }}</div>
-      </section>
-
-      <section class="willy-panel willy-controls-panel" aria-labelledby="willy-controls-heading">
-        <h2 class="willy-eyebrow" id="willy-controls-heading">Controls</h2>
-        <ul class="willy-controls-list">
-          <li><span class="willy-keys"><kbd>←</kbd><kbd>→</kbd></span> Move</li>
-          <li><span class="willy-keys"><kbd>Space</kbd></span> Jump</li>
-          <li><span class="willy-keys"><kbd>↑</kbd><kbd>↓</kbd></span> Rope climb</li>
-          <li><span class="willy-keys"><kbd>P</kbd></span> Pause</li>
-          <li><span class="willy-keys"><kbd>M</kbd></span> Mute</li>
-          <li><span class="willy-keys"><kbd>R</kbd></span> Restart</li>
-        </ul>
-      </section>
-    </aside>
-  </div>
+      }
+      @if (status === 'gameover') {
+        <div class="willy-overlay" role="alert" aria-live="assertive">
+          <h2 class="willy-overlay-title">Game Over</h2>
+          <p class="willy-overlay-text">{{ glasses }} / {{ totalGlasses }} glasses · {{ roomName }}</p>
+          <div class="willy-overlay-actions">
+            <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
+          </div>
+        </div>
+      }
+      @if (status === 'won') {
+        <div class="willy-overlay" role="status" aria-live="polite">
+          <h2 class="willy-overlay-title">Mansion Tidied!</h2>
+          <p class="willy-overlay-text">All {{ totalGlasses }} glasses collected</p>
+          <div class="willy-overlay-actions">
+            <button type="button" class="willy-btn willy-btn-primary" (click)="restart()">Play again</button>
+          </div>
+        </div>
+      }
+    </div>
+  </main>
 
   <div class="willy-touch-controls" aria-label="Touch controls">
     <button type="button" class="willy-touch-btn" aria-label="Move left"

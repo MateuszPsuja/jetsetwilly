@@ -9,6 +9,7 @@ import {
   inject,
 } from '@angular/core';
 import Phaser from 'phaser';
+import { RouterLink } from '@angular/router';
 import { JetSoundService } from './game/sound.service';
 import { GameScene, type GameStatus, type GameEvents } from './game/scene/GameScene';
 import { LIVES, DESIGN_W, DESIGN_H, SCALE } from './game/constants';
@@ -17,7 +18,7 @@ import { TOTAL_GLASSES } from './game/rooms';
 @Component({
   selector: 'app-jet-set-willy',
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './jet-set-willy.component.html',
   styleUrl: './jet-set-willy.component.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
