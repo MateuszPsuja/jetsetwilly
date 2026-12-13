@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { makeFiddleLeafTexture } from './materials';
 
 /**
- * Fiddle-leaf fig in a white tapered pot, stylised for the den: slender woody
- * stems ~1.1-1.2 m tall with broad paddle leaves clustered towards the top,
- * total height ~1.7 m.
+ * Fiddle-leaf fig in a terracotta ceramic pot, stylised for the den: slender
+ * woody stems ~1.1-1.2 m tall with broad paddle leaves (27 in total) spread
+ * from mid-stem to the top, total height ~1.7 m.
  *
  * Local origin: centre of the pot bottom; the plant grows along +y.
  */
@@ -30,12 +30,15 @@ const STEMS: StemSpec[] = [
 
 /** Leaf parameters along each stem: t, yaw offset, tilt from vertical, scale. */
 const LEAF_SLOTS = [
-  { t: 0.38, yaw: 0.0, tilt: 1.15, scale: 0.72 },
-  { t: 0.52, yaw: 2.1, tilt: 1.0, scale: 0.82 },
-  { t: 0.66, yaw: 4.2, tilt: 0.9, scale: 0.92 },
-  { t: 0.78, yaw: 1.1, tilt: 0.8, scale: 1.02 },
-  { t: 0.88, yaw: 3.2, tilt: 0.7, scale: 1.12 },
-  { t: 0.97, yaw: 5.3, tilt: 0.55, scale: 1.22 },
+  { t: 0.24, yaw: 0.7, tilt: 1.3, scale: 0.55 },
+  { t: 0.32, yaw: 3.4, tilt: 1.25, scale: 0.65 },
+  { t: 0.45, yaw: 5.6, tilt: 1.2, scale: 0.78 },
+  { t: 0.55, yaw: 1.9, tilt: 1.1, scale: 0.86 },
+  { t: 0.65, yaw: 4.1, tilt: 1.0, scale: 0.94 },
+  { t: 0.75, yaw: 0.3, tilt: 0.9, scale: 1.02 },
+  { t: 0.84, yaw: 2.6, tilt: 0.8, scale: 1.1 },
+  { t: 0.91, yaw: 4.8, tilt: 0.7, scale: 1.18 },
+  { t: 0.97, yaw: 1.4, tilt: 0.55, scale: 1.26 },
 ];
 
 function makeRandom(seed: number): () => number {
@@ -51,9 +54,9 @@ export function createPottedPlant(): THREE.Group {
   group.name = 'potted-plant';
 
   // ------------------------------------------------------------------
-  // White tapered pot with a dark soil/moss disc at the rim
+  // Terracotta pot with a rolled lip and a mounded soil dome inside
   // ------------------------------------------------------------------
-  const potMaterial = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.4 });
+  const potMaterial = new THREE.MeshStandardMaterial({ color: 0x813e29, roughness: 0.35 });
   const pot = new THREE.Mesh(
     new THREE.CylinderGeometry(POT_TOP_R, POT_BOTTOM_R, POT_H, 24),
     potMaterial
@@ -63,11 +66,18 @@ export function createPottedPlant(): THREE.Group {
   pot.receiveShadow = true;
   group.add(pot);
 
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(POT_TOP_R, 0.012, 12, 32), potMaterial);
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.y = POT_H;
+  rim.castShadow = true;
+  rim.receiveShadow = true;
+  group.add(rim);
+
   const soil = new THREE.Mesh(
-    new THREE.CircleGeometry(POT_TOP_R - 0.012, 24),
-    new THREE.MeshStandardMaterial({ color: 0x2a3a1a, roughness: 0.95 })
+    new THREE.SphereGeometry(POT_TOP_R - 0.012, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1.0 })
   );
-  soil.rotation.x = -Math.PI / 2;
+  soil.scale.y = 0.22;
   soil.position.y = SOIL_Y;
   soil.receiveShadow = true;
   group.add(soil);

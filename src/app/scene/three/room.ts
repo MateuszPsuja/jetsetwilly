@@ -274,7 +274,7 @@ export function createRoom(): Room {
   // Fiddle-leaf fig in the back-left corner, angled into the room
   // ------------------------------------------------------------------
   const plant = createPottedPlant();
-  plant.position.set(-1.35, 0, -2.05);
+  plant.position.set(-1.7, 0, -2.07);
   plant.rotation.y = 0.5;
   group.add(plant);
 
