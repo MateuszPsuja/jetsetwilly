@@ -78,14 +78,39 @@ const NUMBER_SHIFTED: Record<string, string> = {
 // The leaflet's 30 mm is the total height at the raised rear strip. The real
 // case is not a uniform slab: a thin base carries the keyboard and a raised
 // rear plateau carries the wordmark and vent slots, which keeps the front
-// face slim (~17 mm) as in the reference photo.
+// face slim (~17 mm) as in the reference photo. The rise above the deck is
+// halved (5 mm) per review; Figs. 6/7 show a similarly modest step.
 const CASE_W = 0.233;
 const CASE_D = 0.144;
-const CASE_TOTAL_H = 0.027;
+const CASE_TOTAL_H = 0.022;
 const CASE_BASE_H = 0.017;
-// Rear region: ramp + narrow flat top (patent Figs. 1/2/6). No flat shelf on
-// the deck: the deck rises diagonally into the rear strip.
+// Rear region: raised flat top over the rear quarter of the depth (patent
+// Figs. 1/6/7), rising from the deck in a near-vertical step.
 const REAR_STRIP_D = 0.032;
+// Rear face and connector panel (patent Figs. 1/3). Nothing protrudes behind
+// the rear plane: the case bodies stop at BODY_REAR_Z, a rounded skirt closes
+// the silhouette at REAR_PLANE_Z, and the tray is recessed inside (no CSG):
+// floor at RECESS_FLOOR_Z, rim walls bridging floor to the plane.
+const REAR_PLANE_Z = -CASE_D / 2;
+const BODY_REAR_Z = -CASE_D / 2 + 0.004;
+const RECESS_FLOOR_Z = -CASE_D / 2 + 0.0015;
+const RECESS_X0 = -0.092;
+const RECESS_X1 = 0.11;
+const RECESS_Y0 = 0.008;
+// Top of the recessed tray: kept below the rear top edge so the proud rim
+// never stands above the case top (it would read as a fin from above).
+const RECESS_Y1 = 0.022;
+// Expansion edge-connector opening inside the recess.
+const EXPAND_X0 = 0.012;
+const EXPAND_X1 = 0.082;
+const EXPAND_Y0 = 0.01;
+const EXPAND_Y1 = 0.021;
+// Connector row centre height on the rear panel.
+const PORT_Y = 0.016;
+const RF_X = -0.08;
+const EAR_X = -0.028;
+const MIC_X = -0.012;
+const POWER_X = 0.1;
 const FOOT_H = 0.003;
 const DECK_Y = FOOT_H + CASE_BASE_H; // top surface of the base (keyboard deck)
 const CASE_TOP_Y = FOOT_H + CASE_TOTAL_H; // top of the rear plateau
@@ -105,7 +130,7 @@ const ATLAS_CELL_W = 64;
 const ATLAS_CELL_H = 48;
 
 // Deck-print plane: covers the exposed flat base top (in front of the rear
-// plateau), inset past the rounded case edges so it never overhangs the rim.
+// plateau), inset past the case edges so it never overhangs the rim.
 const DECK_PLANE_W = CASE_W - 0.016;
 const DECK_PLANE_Z0 = -CASE_D / 2 + REAR_STRIP_D;
 const DECK_PLANE_D = CASE_D / 2 - 0.009 - DECK_PLANE_Z0;
@@ -379,16 +404,6 @@ function makeRearStripTexture(): THREE.CanvasTexture {
     ctx.fillStyle = INK.white;
     ctx.font = 'bold 40px Arial, sans-serif';
     ctx.fillText('ZX Spectrum', px(-0.107), py(STRIP_CZ));
-
-    // Moulded vent slots, right of the wordmark.
-    ctx.fillStyle = '#19191d';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(px(0.006 + i * 0.021), py(STRIP_CZ) - 13, 56, 26);
-    }
-    ctx.fillStyle = '#2c2c31';
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(px(0.006 + i * 0.021), py(STRIP_CZ) - 13, 56, 4);
-    }
   });
 }
 
@@ -462,6 +477,61 @@ function keyZ(row: number): number {
   return KB_CENTRE_Z + (row - 1.5) * PITCH_Z;
 }
 
+/** Single moulded case body: one silhouette from the keyboard deck to the
+ *  slightly raised rear (patent Figs. 1/6/7), with the recessed connector
+ *  tray pocket built into the rear wall. No applied rear block. */
+function buildCaseBody(): THREE.BufferGeometry {
+  const hw = CASE_W / 2;
+  const zFront = CASE_D / 2;
+  const zEnd = BODY_REAR_Z + 0.0005;
+  const yBot = FOOT_H;
+  const inclineFront = -CASE_D / 2 + REAR_STRIP_D;
+  const inclineBack = inclineFront - 0.006;
+  const topAt = (z: number): number =>
+    z >= inclineFront
+      ? DECK_Y
+      : z <= inclineBack
+        ? CASE_TOP_Y
+        : DECK_Y + ((inclineFront - z) * (CASE_TOP_Y - DECK_Y)) / 0.006;
+  const pos: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[]): void => {
+    pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  };
+  const zList: number[] = [];
+  for (let z = zFront; z > zEnd + 1e-6; z -= 0.002) zList.push(z);
+  zList.push(inclineFront, inclineBack, zEnd);
+  zList.sort((a, b) => b - a);
+  for (let i = 0; i < zList.length - 1; i++) {
+    const z0 = zList[i];
+    const z1 = zList[i + 1];
+    const t0 = topAt(z0);
+    const t1 = topAt(z1);
+    quad([-hw, t0, z0], [hw, t0, z0], [hw, t1, z1], [-hw, t1, z1]); // top
+    quad([-hw, yBot, z0], [-hw, yBot, z1], [hw, yBot, z1], [hw, yBot, z0]); // bottom
+    quad([-hw, t0, z0], [-hw, t1, z1], [-hw, yBot, z1], [-hw, yBot, z0]); // left
+    quad([hw, t0, z0], [hw, yBot, z0], [hw, yBot, z1], [hw, t1, z1]); // right
+  }
+  quad([-hw, DECK_Y, zFront], [hw, DECK_Y, zFront], [hw, yBot, zFront], [-hw, yBot, zFront]);
+  // Rear wall with the tray opening; pocket walls bridge down to the floor.
+  const x0 = RECESS_X0;
+  const x1 = RECESS_X1;
+  const y0 = RECESS_Y0;
+  const y1 = RECESS_Y1;
+  const zf = RECESS_FLOOR_Z;
+  quad([-hw, y0, zEnd], [hw, y0, zEnd], [hw, yBot, zEnd], [-hw, yBot, zEnd]);
+  quad([-hw, CASE_TOP_Y, zEnd], [-hw, y1, zEnd], [hw, y1, zEnd], [hw, CASE_TOP_Y, zEnd]);
+  quad([-hw, y1, zEnd], [x0, y1, zEnd], [x0, y0, zEnd], [-hw, y0, zEnd]);
+  quad([hw, y1, zEnd], [hw, y0, zEnd], [x1, y0, zEnd], [x1, y1, zEnd]);
+  quad([x0, y0, zEnd], [x0, y1, zEnd], [x0, y1, zf], [x0, y0, zf]);
+  quad([x1, y1, zEnd], [x1, y0, zEnd], [x1, y0, zf], [x1, y1, zf]);
+  quad([x0, y0, zEnd], [x1, y0, zEnd], [x1, y0, zf], [x0, y0, zf]);
+  quad([x0, y1, zEnd], [x0, y1, zf], [x1, y1, zf], [x1, y1, zEnd]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export function createZxSpectrum(): THREE.Group {
   const group = new THREE.Group();
   group.name = 'zx-spectrum';
@@ -474,37 +544,16 @@ export function createZxSpectrum(): THREE.Group {
     map: makeCaseSpeckleTexture(),
     roughness: 0.78,
     metalness: 0.05,
+    side: THREE.DoubleSide,
   });
-  const caseMesh = new THREE.Mesh(
-    new RoundedBoxGeometry(CASE_W, CASE_BASE_H, CASE_D, 3, 0.007),
-    caseMaterial,
-  );
-  caseMesh.position.y = FOOT_H + CASE_BASE_H / 2;
+  // One moulded body: deck, short incline, slightly raised rear with rounded
+  // plan corners and the recessed tray pocket in the rear wall (patent
+  // Figs. 1/6/7). The flat deck margin in front (carrying the membrane
+  // legends behind the number row) stays clear of the rise.
+  const caseMesh = new THREE.Mesh(buildCaseBody(), caseMaterial);
   caseMesh.castShadow = true;
   caseMesh.receiveShadow = true;
   group.add(caseMesh);
-
-  // Rear strip: the deck ramps up diagonally into a narrow flat top that
-  // carries the wordmark and vent slots (patent Figs. 1/2/6).
-  const rampZ0 = -CASE_D / 2 + REAR_STRIP_D;
-  const rampZ1 = rampZ0 - 0.018;
-  const rampAngle = Math.atan2(CASE_TOTAL_H - CASE_BASE_H, 0.018);
-  const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(CASE_W, 0.024, 0.024), caseMaterial);
-  rampMesh.rotation.x = -rampAngle;
-  rampMesh.position.set(
-    0,
-    (DECK_Y + CASE_TOP_Y) / 2 - Math.cos(rampAngle) * 0.012,
-    (rampZ0 + rampZ1) / 2 + Math.sin(rampAngle) * 0.012,
-  );
-  rampMesh.castShadow = true;
-  rampMesh.receiveShadow = true;
-  group.add(rampMesh);
-
-  const rearTopMesh = new THREE.Mesh(new THREE.BoxGeometry(CASE_W, 0.024, 0.014), caseMaterial);
-  rearTopMesh.position.set(0, CASE_TOP_Y - 0.012, -CASE_D / 2 + 0.007);
-  rearTopMesh.castShadow = true;
-  rearTopMesh.receiveShadow = true;
-  group.add(rearTopMesh);
 
   const footMaterial = new THREE.MeshStandardMaterial({
     color: 0x101012,
@@ -603,31 +652,179 @@ export function createZxSpectrum(): THREE.Group {
     }),
   );
   rearStrip.rotation.x = -Math.PI / 2;
-  rearStrip.position.set(0, CASE_TOP_Y + 0.0004, -CASE_D / 2 + 0.007);
+  rearStrip.position.set(0, CASE_TOP_Y + 0.0004, -0.06);
   group.add(rearStrip);
 
   // ------------------------------------------------------------------
-  // Rear ports (RF out + earphone), where the cable to the CRT plugs in
+  // Rear panel: recessed connector area, expansion edge-connector cutout
+  // and the four ports (9V, MIC, EAR, RF UHF) where the cable to the CRT
+  // plugs in (patent Figs. 1/3).
   // ------------------------------------------------------------------
   const portMaterial = new THREE.MeshStandardMaterial({
     color: 0x3a3a3e,
     roughness: 0.5,
     metalness: 0.4,
   });
-  const rfPort = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 12), portMaterial);
-  rfPort.rotation.x = Math.PI / 2;
-  rfPort.position.set(-0.062, 0.015, -CASE_D / 2 - 0.003);
-  group.add(rfPort);
+  const darkMaterial = new THREE.MeshStandardMaterial({
+    color: 0x0a0a0c,
+    roughness: 0.9,
+    metalness: 0,
+  });
+  const whiteMaterial = new THREE.MeshStandardMaterial({
+    color: 0xe8e6da,
+    roughness: 0.6,
+    metalness: 0,
+  });
 
-  const earPort = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.008, 0.007), portMaterial);
-  earPort.position.set(0.016, 0.015, -CASE_D / 2 - 0.002);
-  group.add(earPort);
+  // Fake recess (no CSG): the panel floor is built as four strips around the
+  // edge-connector opening so the cutout is a real hole, and four thin rim
+  // walls bridge floor to rear plane, so the panel reads as a recessed tray
+  // that never sticks outside the case silhouette.
+  const addFloorStrip = (cx: number, cy: number, w: number, h: number): void => {
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, h), caseMaterial);
+    strip.rotation.y = Math.PI;
+    strip.position.set(cx, cy, RECESS_FLOOR_Z);
+    strip.receiveShadow = true;
+    group.add(strip);
+  };
+  addFloorStrip(
+    (RECESS_X0 + EXPAND_X0) / 2,
+    (RECESS_Y0 + RECESS_Y1) / 2,
+    EXPAND_X0 - RECESS_X0,
+    RECESS_Y1 - RECESS_Y0,
+  );
+  addFloorStrip(
+    (EXPAND_X1 + RECESS_X1) / 2,
+    (RECESS_Y0 + RECESS_Y1) / 2,
+    RECESS_X1 - EXPAND_X1,
+    RECESS_Y1 - RECESS_Y0,
+  );
+  addFloorStrip(
+    (EXPAND_X0 + EXPAND_X1) / 2,
+    (RECESS_Y0 + EXPAND_Y0) / 2,
+    EXPAND_X1 - EXPAND_X0,
+    EXPAND_Y0 - RECESS_Y0,
+  );
+  addFloorStrip(
+    (EXPAND_X0 + EXPAND_X1) / 2,
+    (EXPAND_Y1 + RECESS_Y1) / 2,
+    EXPAND_X1 - EXPAND_X0,
+    RECESS_Y1 - EXPAND_Y1,
+  );
+
+  // The tray rim is formed by the pocket walls in the case body itself.
+
+  // Expansion edge-connector cutout: a proud rim frame around the opening,
+  // then the green PCB with gold fingers recessed behind the floor (the
+  // floor hole lets it show through).
+  const expandWidth = EXPAND_X1 - EXPAND_X0;
+  const expandHeight = EXPAND_Y1 - EXPAND_Y0;
+  const expandCX = (EXPAND_X0 + EXPAND_X1) / 2;
+  const expandCY = (EXPAND_Y0 + EXPAND_Y1) / 2;
+  const frameThickness = 0.001;
+  const frameDepth = 0.001;
+  const addFrameBar = (cx: number, cy: number, w: number, h: number): void => {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, frameDepth), caseMaterial);
+    bar.position.set(cx, cy, RECESS_FLOOR_Z);
+    bar.receiveShadow = true;
+    group.add(bar);
+  };
+  addFrameBar(
+    expandCX,
+    EXPAND_Y1 + frameThickness / 2,
+    expandWidth + 2 * frameThickness,
+    frameThickness,
+  );
+  addFrameBar(
+    expandCX,
+    EXPAND_Y0 - frameThickness / 2,
+    expandWidth + 2 * frameThickness,
+    frameThickness,
+  );
+  addFrameBar(EXPAND_X0 - frameThickness / 2, expandCY, frameThickness, expandHeight);
+  addFrameBar(EXPAND_X1 + frameThickness / 2, expandCY, frameThickness, expandHeight);
+
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.011, 0.0016),
+    new THREE.MeshStandardMaterial({
+      map: makeEdgeConnectorTexture(),
+      roughness: 0.6,
+      metalness: 0.1,
+    }),
+  );
+  pcb.position.set(expandCX, expandCY, RECESS_FLOOR_Z + 0.0005 + 0.0008);
+  group.add(pcb);
+
+  // 9 V coax input: barrel + dark bore.
+  const powerBarrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.004, 0.004, 0.001, 12),
+    portMaterial,
+  );
+  powerBarrel.rotation.x = Math.PI / 2;
+  powerBarrel.position.set(POWER_X, PORT_Y, RECESS_FLOOR_Z - 0.0005);
+  powerBarrel.castShadow = true;
+  powerBarrel.receiveShadow = true;
+  group.add(powerBarrel);
+  const powerBore = new THREE.Mesh(new THREE.CircleGeometry(0.0022, 12), darkMaterial);
+  powerBore.rotation.y = Math.PI;
+  powerBore.position.set(POWER_X, PORT_Y, RECESS_FLOOR_Z - 0.0012);
+  group.add(powerBore);
+
+  // MIC + EAR jacks: square bezel with a dark round bore.
+  const jackBezelGeo = new THREE.BoxGeometry(0.008, 0.008, 0.001);
+  const jackBoreGeo = new THREE.CircleGeometry(0.002, 12);
+  for (const jx of [MIC_X, EAR_X]) {
+    const bezel = new THREE.Mesh(jackBezelGeo, portMaterial);
+    bezel.position.set(jx, PORT_Y, RECESS_FLOOR_Z - 0.0005);
+    bezel.castShadow = true;
+    bezel.receiveShadow = true;
+    group.add(bezel);
+    const bore = new THREE.Mesh(jackBoreGeo, darkMaterial);
+    bore.rotation.y = Math.PI;
+    bore.position.set(jx, PORT_Y, RECESS_FLOOR_Z - 0.0012);
+    group.add(bore);
+  }
+
+  // RF UHF output: metal cylinder, white dielectric disc + centre pin.
+  const rfBarrel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.0048, 0.0048, 0.001, 16),
+    portMaterial,
+  );
+  rfBarrel.rotation.x = Math.PI / 2;
+  rfBarrel.position.set(RF_X, PORT_Y, RECESS_FLOOR_Z - 0.0005);
+  rfBarrel.castShadow = true;
+  rfBarrel.receiveShadow = true;
+  group.add(rfBarrel);
+  const rfDielectric = new THREE.Mesh(new THREE.CircleGeometry(0.0032, 16), whiteMaterial);
+  rfDielectric.rotation.y = Math.PI;
+  rfDielectric.position.set(RF_X, PORT_Y, RECESS_FLOOR_Z - 0.0012);
+  group.add(rfDielectric);
+  const rfPin = new THREE.Mesh(new THREE.CylinderGeometry(0.0008, 0.0008, 0.0006, 8), portMaterial);
+  rfPin.rotation.x = Math.PI / 2;
+  rfPin.position.set(RF_X, PORT_Y, RECESS_FLOOR_Z - 0.0011);
+  group.add(rfPin);
 
   return group;
 }
 
-/** Local-space position of the RF port, for cable routing. */
-export const ZX_RF_PORT_LOCAL = new THREE.Vector3(-0.062, 0.015, -CASE_D / 2 - 0.008);
+/** Local-space position of the RF port tip, for cable routing. */
+export const ZX_RF_PORT_LOCAL = new THREE.Vector3(RF_X, PORT_Y, REAR_PLANE_Z - 0.0005);
+
+/** Green PCB face for the expansion edge connector: gold fingers + keying notch. */
+function makeEdgeConnectorTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 40, (ctx, w, h) => {
+    ctx.fillStyle = '#177a2e';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#d8b23a';
+    const fingerW = 5;
+    const gapW = 4;
+    for (let x = 6; x < w - 6; x += fingerW + gapW) {
+      // Keying notch: a gap in the finger row.
+      if (x > w * 0.3 && x < w * 0.36) continue;
+      ctx.fillRect(x, 4, fingerW, h - 8);
+    }
+  });
+}
 
 /** Textured matte black for the case: faint speckle like moulded plastic. */
 function makeCaseSpeckleTexture(): THREE.CanvasTexture {
