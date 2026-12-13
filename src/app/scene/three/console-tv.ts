@@ -58,7 +58,7 @@ function makeBrandPlateTexture(): THREE.CanvasTexture {
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 34px monospace';
     ctx.fillStyle = chrome;
-    ctx.fillText('SONITRON', w / 2, h / 2 + 2);
+    ctx.fillText('NEPTUN', w / 2, h / 2 + 2);
   });
 }
 

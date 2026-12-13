@@ -27,6 +27,7 @@ export class RetroRoomScene {
   private readonly camera: THREE.PerspectiveCamera;
   private readonly lighting: LightingRig;
   private readonly grade: GradePost;
+  private readonly roomUpdateSteam: (elapsed: number) => void;
   private readonly crtMaterial: THREE.ShaderMaterial;
   private readonly bridge: PhaserCrtBridge;
   private readonly host: HTMLElement;
@@ -75,7 +76,9 @@ export class RetroRoomScene {
     this.camera.lookAt(this.lookAt);
 
     this.lighting = createLighting(this.scene, this.renderer);
-    this.scene.add(createRoom());
+    const room = createRoom();
+    this.scene.add(room.group);
+    this.roomUpdateSteam = room.updateSteam;
 
     // Hero model: wood-clad console TV, screen angled towards the camera.
     const tv = createConsoleTv(bridge.texture, bridge.resolution);
@@ -125,6 +128,7 @@ export class RetroRoomScene {
 
       this.crtMaterial.uniforms['uTime'].value = elapsed;
       this.bridge.texture.needsUpdate = true;
+      this.roomUpdateSteam(elapsed);
       this.grade.updateTime(elapsed);
       this.grade.render();
       if (!this.readyFired) {

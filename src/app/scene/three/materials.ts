@@ -479,3 +479,132 @@ export function makePaperNoteTexture(): THREE.CanvasTexture {
     ctx.stroke();
   });
 }
+
+/**
+ * Single fiddle-leaf fig leaf as an alpha cutout: broad rounded blade with a
+ * narrow base and a wide, slightly wavy tip, deep green with a lighter midrib
+ * and veins, darker edge. Tip points up, stem end at the bottom.
+ */
+export function makeFiddleLeafTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(128, 192, (ctx, w, h) => {
+    const cx = w / 2;
+    const outline = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx, h - 3);
+      // Left edge: narrow base swelling into the broad blade.
+      ctx.bezierCurveTo(cx - 22, h - 18, cx - 36, h - 44, cx - 38, h - 74);
+      ctx.bezierCurveTo(cx - 40, h - 100, cx - 50, h - 112, cx - 50, h - 138);
+      // Wavy tip lobes, left to right.
+      ctx.quadraticCurveTo(cx - 50, h - 158, cx - 34, h - 164);
+      ctx.quadraticCurveTo(cx - 27, h - 168, cx - 22, h - 160);
+      ctx.quadraticCurveTo(cx - 13, h - 178, cx, h - 182);
+      ctx.quadraticCurveTo(cx + 13, h - 178, cx + 22, h - 160);
+      ctx.quadraticCurveTo(cx + 27, h - 168, cx + 34, h - 164);
+      ctx.quadraticCurveTo(cx + 50, h - 158, cx + 50, h - 138);
+      // Right edge back down to the base.
+      ctx.bezierCurveTo(cx + 50, h - 112, cx + 40, h - 100, cx + 38, h - 74);
+      ctx.bezierCurveTo(cx + 36, h - 44, cx + 22, h - 18, cx, h - 3);
+      ctx.closePath();
+    };
+
+    // Blade fill: deep green gradient, darker base to fresher tip.
+    outline();
+    const fill = ctx.createLinearGradient(0, h, 0, 0);
+    fill.addColorStop(0, '#2e5d2a');
+    fill.addColorStop(0.55, '#376b2f');
+    fill.addColorStop(1, '#3f7a33');
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    // Clipped interior detailing.
+    ctx.save();
+    outline();
+    ctx.clip();
+
+    // Side veins fanning up and out from the midrib.
+    const rand = makeRandom(777);
+    ctx.strokeStyle = 'rgba(150, 190, 120, 0.5)';
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 9; i++) {
+      const y0 = h - 24 - i * 18;
+      const reach = 20 + rand() * 18;
+      for (const dir of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(cx, y0);
+        ctx.quadraticCurveTo(
+          cx + dir * reach * 0.6,
+          y0 - 8 - rand() * 6,
+          cx + dir * reach,
+          y0 - 16 - rand() * 8
+        );
+        ctx.stroke();
+      }
+    }
+
+    // Midrib: lighter, tapering toward the tip.
+    ctx.strokeStyle = 'rgba(170, 205, 140, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, h - 6);
+    ctx.quadraticCurveTo(cx - 1.5, h * 0.5, cx, 14);
+    ctx.stroke();
+
+    // Faint sheen blotches for the waxy leaf surface.
+    ctx.globalAlpha = 0.08;
+    for (let i = 0; i < 26; i++) {
+      ctx.fillStyle = rand() > 0.5 ? '#7fae62' : '#1d421b';
+      const rx = 6 + rand() * 14;
+      ctx.beginPath();
+      ctx.ellipse(
+        16 + rand() * (w - 32),
+        20 + rand() * (h - 40),
+        rx,
+        rx * 0.5,
+        rand() * Math.PI,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // Slightly darker edge.
+    outline();
+    ctx.strokeStyle = 'rgba(23, 52, 20, 0.8)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Short stem stub below the blade.
+    ctx.strokeStyle = '#4a6a35';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, h - 6);
+    ctx.lineTo(cx, h - 1);
+    ctx.stroke();
+  });
+}
+
+/** Soft white steam wisp: radial-gradient puffs drifting up a sine path. */
+export function makeSteamTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(64, 128, (ctx, w, h) => {
+    const cx = w / 2;
+    const steps = 16;
+    for (let i = 0; i < steps; i++) {
+      const t = i / (steps - 1);
+      const y = h - 10 - t * (h - 20);
+      const x = cx + Math.sin(t * Math.PI * 2.1) * 8 * t;
+      const radius = 6 + t * 13;
+      const alpha = 0.5 * (1 - t * 0.8);
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.6, `rgba(255, 255, 255, ${(alpha * 0.45).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}

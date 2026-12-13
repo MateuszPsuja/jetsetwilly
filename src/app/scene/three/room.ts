@@ -12,6 +12,8 @@ import {
   makeDeskWoodTexture,
   type GameBoxDesign,
 } from './materials';
+import { createPottedPlant } from './potted-plant';
+import { createMugSteam } from './mug-steam';
 
 export const ROOM_WIDTH = 4.6;
 export const ROOM_DEPTH = 4.6;
@@ -68,7 +70,12 @@ function gameBox(design: GameBoxDesign, w: number, h: number, d: number): THREE.
   return group;
 }
 
-export function createRoom(): THREE.Group {
+export interface Room {
+  group: THREE.Group;
+  updateSteam: (elapsed: number) => void;
+}
+
+export function createRoom(): Room {
   const group = new THREE.Group();
   group.name = 'room';
 
@@ -264,6 +271,14 @@ export function createRoom(): THREE.Group {
   group.add(framedArt);
 
   // ------------------------------------------------------------------
+  // Fiddle-leaf fig in the back-left corner, angled into the room
+  // ------------------------------------------------------------------
+  const plant = createPottedPlant();
+  plant.position.set(-1.35, 0, -2.05);
+  plant.rotation.y = 0.5;
+  group.add(plant);
+
+  // ------------------------------------------------------------------
   // Cassette tapes (stacked, front-left of the desk)
   // ------------------------------------------------------------------
   const cassetteShell = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
@@ -292,12 +307,12 @@ export function createRoom(): THREE.Group {
   group.add(cassette2);
 
   // ------------------------------------------------------------------
-  // Handwritten note, right of the TV on the desk
+  // Handwritten note, left of the TV on the desk
   // ------------------------------------------------------------------
   const note = new THREE.Group();
   note.name = 'note';
-  note.position.set(0.44, DESK_TOP_Y + 0.0012, -2.02);
-  note.rotation.y = -0.28;
+  note.position.set(-0.44, DESK_TOP_Y + 0.0012, -2.02);
+  note.rotation.y = 0.28;
   const noteMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.16, 0.12),
     new THREE.MeshStandardMaterial({ map: makePaperNoteTexture(), roughness: 0.9 })
@@ -308,25 +323,33 @@ export function createRoom(): THREE.Group {
   group.add(note);
 
   // ------------------------------------------------------------------
-  // Mug of (cold) coffee, right of the TV
+  // Mug of hot coffee, front-right of the desk, with rising steam
   // ------------------------------------------------------------------
   const mug = new THREE.Group();
   mug.name = 'mug';
-  mug.position.set(0.55, DESK_TOP_Y, -2.08);
+  mug.position.set(0.42, DESK_TOP_Y, -1.62);
 
-  const ceramic = new THREE.MeshStandardMaterial({ color: 0xb9b2a2, roughness: 0.3 });
-  const mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.033, 0.092, 24), ceramic);
+  const ceramic = new THREE.MeshStandardMaterial({
+    color: 0xb9b2a2,
+    roughness: 0.3,
+    side: THREE.DoubleSide,
+  });
+  // Open-topped cup so the recessed coffee surface reads as "not full".
+  const mugBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.037, 0.033, 0.092, 24, 1, true),
+    ceramic
+  );
   mugBody.position.y = 0.046;
   mugBody.castShadow = true;
   mugBody.receiveShadow = true;
   mug.add(mugBody);
 
   const coffee = new THREE.Mesh(
-    new THREE.CircleGeometry(0.031, 20),
-    new THREE.MeshStandardMaterial({ color: 0x241408, roughness: 0.15 })
+    new THREE.CircleGeometry(0.036, 24),
+    new THREE.MeshStandardMaterial({ color: 0x33200f, roughness: 0.3 })
   );
   coffee.rotation.x = -Math.PI / 2;
-  coffee.position.y = 0.084;
+  coffee.position.y = 0.074;
   mug.add(coffee);
 
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0065, 10, 22, Math.PI), ceramic);
@@ -334,7 +357,11 @@ export function createRoom(): THREE.Group {
   handle.rotation.z = -Math.PI / 2;
   handle.castShadow = true;
   mug.add(handle);
+
+  const steam = createMugSteam();
+  steam.group.position.y = 0.075;
+  mug.add(steam.group);
   group.add(mug);
 
-  return group;
+  return { group, updateSteam: steam.update };
 }

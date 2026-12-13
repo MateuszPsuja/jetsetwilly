@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+import { makeFiddleLeafTexture } from './materials';
+
+/**
+ * Fiddle-leaf fig in a white tapered pot, stylised for the den: slender woody
+ * stems ~1.1-1.2 m tall with broad paddle leaves clustered towards the top,
+ * total height ~1.7 m.
+ *
+ * Local origin: centre of the pot bottom; the plant grows along +y.
+ */
+
+const POT_TOP_R = 0.13;
+const POT_BOTTOM_R = 0.11;
+const POT_H = 0.26;
+const SOIL_Y = POT_H - 0.015;
+
+const STEM_RADIUS = 0.0065;
+
+interface StemSpec {
+  leanX: number;
+  leanZ: number;
+  height: number;
+}
+
+const STEMS: StemSpec[] = [
+  { leanX: 0.1, leanZ: 0.06, height: 1.22 },
+  { leanX: -0.09, leanZ: 0.08, height: 1.14 },
+  { leanX: 0.02, leanZ: -0.1, height: 1.05 },
+];
+
+/** Leaf parameters along each stem: t, yaw offset, tilt from vertical, scale. */
+const LEAF_SLOTS = [
+  { t: 0.38, yaw: 0.0, tilt: 1.15, scale: 0.72 },
+  { t: 0.52, yaw: 2.1, tilt: 1.0, scale: 0.82 },
+  { t: 0.66, yaw: 4.2, tilt: 0.9, scale: 0.92 },
+  { t: 0.78, yaw: 1.1, tilt: 0.8, scale: 1.02 },
+  { t: 0.88, yaw: 3.2, tilt: 0.7, scale: 1.12 },
+  { t: 0.97, yaw: 5.3, tilt: 0.55, scale: 1.22 },
+];
+
+function makeRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+export function createPottedPlant(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = 'potted-plant';
+
+  // ------------------------------------------------------------------
+  // White tapered pot with a dark soil/moss disc at the rim
+  // ------------------------------------------------------------------
+  const potMaterial = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.4 });
+  const pot = new THREE.Mesh(
+    new THREE.CylinderGeometry(POT_TOP_R, POT_BOTTOM_R, POT_H, 24),
+    potMaterial
+  );
+  pot.position.y = POT_H / 2;
+  pot.castShadow = true;
+  pot.receiveShadow = true;
+  group.add(pot);
+
+  const soil = new THREE.Mesh(
+    new THREE.CircleGeometry(POT_TOP_R - 0.012, 24),
+    new THREE.MeshStandardMaterial({ color: 0x2a3a1a, roughness: 0.95 })
+  );
+  soil.rotation.x = -Math.PI / 2;
+  soil.position.y = SOIL_Y;
+  soil.receiveShadow = true;
+  group.add(soil);
+
+  // ------------------------------------------------------------------
+  // Woody stems on gentle outward curves
+  // ------------------------------------------------------------------
+  const stemMaterial = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.8 });
+  const stems: THREE.CatmullRomCurve3[] = [];
+  for (const spec of STEMS) {
+    const curve = new THREE.CatmullRomCurve3(
+      [
+        new THREE.Vector3(0, SOIL_Y, 0),
+        new THREE.Vector3(spec.leanX * 0.25, SOIL_Y + spec.height * 0.35, spec.leanZ * 0.25),
+        new THREE.Vector3(spec.leanX * 0.65, SOIL_Y + spec.height * 0.7, spec.leanZ * 0.65),
+        new THREE.Vector3(spec.leanX, SOIL_Y + spec.height, spec.leanZ),
+      ],
+      false,
+      'catmullrom',
+      0.5
+    );
+    stems.push(curve);
+    const stem = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 16, STEM_RADIUS, 6, false),
+      stemMaterial
+    );
+    stem.castShadow = true;
+    stem.receiveShadow = true;
+    group.add(stem);
+  }
+
+  // ------------------------------------------------------------------
+  // Fiddle leaves: alpha-tested planes on the stems, larger towards the top
+  // ------------------------------------------------------------------
+  const leafTexture = makeFiddleLeafTexture();
+  const leafMaterial = new THREE.MeshStandardMaterial({
+    map: leafTexture,
+    side: THREE.DoubleSide,
+    alphaTest: 0.5,
+    roughness: 0.7,
+  });
+  const leafGeometry = new THREE.PlaneGeometry(0.105, 0.165);
+  leafGeometry.translate(0, 0.165 / 2, 0);
+
+  const rand = makeRandom(4242);
+  const up = new THREE.Vector3(0, 1, 0);
+  const dir = new THREE.Vector3();
+  const quaternion = new THREE.Quaternion();
+
+  stems.forEach((curve, stemIndex) => {
+    for (const slot of LEAF_SLOTS) {
+      const yaw = slot.yaw + stemIndex * 1.7 + (rand() - 0.5) * 0.5;
+      const tilt = slot.tilt + (rand() - 0.5) * 0.2;
+      dir
+        .set(Math.sin(yaw) * Math.sin(tilt), Math.cos(tilt), Math.cos(yaw) * Math.sin(tilt))
+        .normalize();
+      quaternion.setFromUnitVectors(up, dir);
+
+      const leaf = new THREE.Mesh(leafGeometry, leafMaterial);
+      leaf.position.copy(curve.getPoint(slot.t));
+      leaf.quaternion.copy(quaternion);
+      const scale = slot.scale * (0.9 + rand() * 0.25);
+      leaf.scale.setScalar(scale);
+      leaf.castShadow = true;
+      group.add(leaf);
+    }
+  });
+
+  return group;
+}
