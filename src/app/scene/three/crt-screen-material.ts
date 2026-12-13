@@ -8,7 +8,7 @@ import * as THREE from 'three';
  */
 export function createCrtScreenMaterial(
   texture: THREE.Texture,
-  resolution: THREE.Vector2
+  resolution: THREE.Vector2,
 ): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -30,6 +30,8 @@ export function createCrtScreenMaterial(
       uniform vec2 uResolution;
       varying vec2 vUv;
 
+      const float SAFE_INSET = 0.04;
+
       vec2 curveUv(vec2 uv) {
         uv = uv * 2.0 - 1.0;
         vec2 offset = abs(uv.yx) / 9.0;
@@ -42,7 +44,7 @@ export function createCrtScreenMaterial(
       }
 
       void main() {
-        vec2 uv = curveUv(vUv);
+        vec2 uv = curveUv((vUv - SAFE_INSET) / (1.0 - 2.0 * SAFE_INSET));
         if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
           gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
           return;
