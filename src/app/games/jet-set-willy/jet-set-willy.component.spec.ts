@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { JetSetWillyComponent } from './jet-set-willy.component';
 import { LIVES } from './game/constants';
@@ -11,6 +12,7 @@ describe('JetSetWillyComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [JetSetWillyComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(JetSetWillyComponent);

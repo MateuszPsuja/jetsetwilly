@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import Phaser from 'phaser';
 
 import { GameScene, type GameEvents, type GameStatus } from './GameScene';
@@ -7,20 +8,20 @@ import { ROOM_MAP, ROOM_SPECS, TOTAL_GLASSES } from '../rooms';
 const SOLID_TILES = new Set(['#', '=', 'S']);
 
 const soundStub = {
-  jump: jasmine.createSpy('jump'),
-  land: jasmine.createSpy('land'),
-  grab: jasmine.createSpy('grab'),
-  release: jasmine.createSpy('release'),
-  pickup: jasmine.createSpy('pickup'),
-  win: jasmine.createSpy('win'),
-  gameOver: jasmine.createSpy('gameOver'),
-  fall: jasmine.createSpy('fall'),
-  death: jasmine.createSpy('death'),
-  roomTransition: jasmine.createSpy('roomTransition'),
-  unlock: jasmine.createSpy('unlock'),
-  setMute: jasmine.createSpy('setMute'),
-  startMusic: jasmine.createSpy('startMusic'),
-  stopMusic: jasmine.createSpy('stopMusic'),
+  jump: vi.fn(),
+  land: vi.fn(),
+  grab: vi.fn(),
+  release: vi.fn(),
+  pickup: vi.fn(),
+  win: vi.fn(),
+  gameOver: vi.fn(),
+  fall: vi.fn(),
+  death: vi.fn(),
+  roomTransition: vi.fn(),
+  unlock: vi.fn(),
+  setMute: vi.fn(),
+  startMusic: vi.fn(),
+  stopMusic: vi.fn(),
 } as unknown as JetSoundService;
 
 describe('GameScene', () => {
@@ -34,10 +35,10 @@ describe('GameScene', () => {
     glassesEvents = [];
     statusEvents = [];
     const events: GameEvents = {
-      onLivesChanged: jasmine.createSpy('onLivesChanged'),
+      onLivesChanged: vi.fn(),
       onGlassesChanged: (collected, total) => glassesEvents.push([collected, total]),
       onStatusChanged: status => statusEvents.push(status),
-      onRoomChanged: jasmine.createSpy('onRoomChanged'),
+      onRoomChanged: vi.fn(),
     };
     scene = new GameScene(soundStub, events);
     parent = document.createElement('div');
@@ -87,8 +88,8 @@ describe('GameScene', () => {
       0,
       0.016
     );
-    expect(item.collected).toBeTrue();
-    expect(item.sprite.visible).toBeFalse();
+    expect(item.collected).toBe(true);
+    expect(item.sprite.visible).toBe(false);
     expect(glassesEvents).toEqual([[1, 24]]);
   });
 
@@ -103,7 +104,7 @@ describe('GameScene', () => {
       updateCollectibles(time: number, dt: number): void;
     }).updateCollectibles.bind(scene);
     update(0, 0.016);
-    expect(s.collectibles.every(c => !c.collected)).toBeTrue();
+    expect(s.collectibles.every(c => !c.collected)).toBe(true);
     expect(glassesEvents.length).toBe(0);
 
     s.player.x = 56;
@@ -118,7 +119,7 @@ describe('GameScene', () => {
       const room = ROOM_MAP[spec.id];
       for (const c of spec.collectibles ?? []) {
         const tile = room.map[c.row][c.col];
-        expect(SOLID_TILES.has(tile)).toBeFalse();
+        expect(SOLID_TILES.has(tile)).toBe(false);
       }
     }
   });
@@ -151,7 +152,7 @@ describe('GameScene', () => {
       'step-13',
     ];
     for (const key of keys) {
-      expect(scene.textures.exists(key)).toBeTrue();
+      expect(scene.textures.exists(key)).toBe(true);
     }
   });
 
@@ -166,7 +167,7 @@ describe('GameScene', () => {
     expect(s.titleObjects.length).toBe(0);
   });
 
-  it('renders the elapsed play timer as Time MM:SS', () => {
+  it('renders the elapsed play timer as TIME MM:SS', () => {
     const s = scene as unknown as {
       gameTime: number;
       timeText: { text: string };
@@ -174,17 +175,17 @@ describe('GameScene', () => {
     };
     s.gameTime = 27.4;
     s.updateGameTime();
-    expect(s.timeText.text).toBe('Time 00:27');
+    expect(s.timeText.text).toBe('TIME 00:27');
     s.gameTime = 125;
     s.updateGameTime();
-    expect(s.timeText.text).toBe('Time 02:05');
+    expect(s.timeText.text).toBe('TIME 02:05');
   });
 
-  it('resets the timer to Time 00:00 on restart', () => {
+  it('resets the timer to TIME 00:00 on restart', () => {
     (scene as unknown as { gameTime: number }).gameTime = 90;
     (scene as unknown as { restart(): void }).restart();
     const s = scene as unknown as { timeText: { text: string } };
-    expect(s.timeText.text).toBe('Time 00:00');
+    expect(s.timeText.text).toBe('TIME 00:00');
   });
 
   it('still has 24 collectibles in total', () => {

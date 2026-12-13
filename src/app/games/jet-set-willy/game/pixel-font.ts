@@ -141,6 +141,10 @@ export class PixelText {
     if (options.depth !== undefined) this.image.setDepth(options.depth);
   }
 
+  get text(): string {
+    return this.current;
+  }
+
   setText(text: string): void {
     if (text === this.current) return;
     this.current = text;
