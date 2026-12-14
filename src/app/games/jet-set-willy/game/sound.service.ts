@@ -50,6 +50,8 @@ function readStoredMuted(): boolean {
 export class JetSoundService {
   /** Single source of truth for the mute state, persisted across reloads. */
   readonly muted = signal(readStoredMuted());
+  /** True once the AudioContext is running and sound can actually be heard. */
+  readonly unlocked = signal(false);
   private ctx: AudioContext | null = null;
   private musicTrack: MusicTrack | null = null;
   private musicTimer: number | null = null;
@@ -116,6 +118,7 @@ export class JetSoundService {
       });
       return;
     }
+    this.unlocked.set(true);
     this.musicNextTime = ctx.currentTime + 0.08;
     this.musicTimer = window.setInterval(() => this.scheduleMusic(), MUSIC_SCHEDULER_MS);
     this.scheduleMusic();

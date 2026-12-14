@@ -117,4 +117,8 @@
       </svg>
     </button>
   </div>
+
+  @if (!soundOn()) {
+    <div class="sound-hint" role="status">Click or press any key to enable sound</div>
+  }
 </div>

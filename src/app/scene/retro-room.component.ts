@@ -39,6 +39,7 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
   readonly ready = signal(false);
   readonly failed = signal(false);
   readonly muted = this.sound.muted;
+  readonly soundOn = this.sound.unlocked;
   readonly status = signal<GameStatus>('title');
 
   private readonly unlockOnPointerDown = (): void => this.sound.unlock();

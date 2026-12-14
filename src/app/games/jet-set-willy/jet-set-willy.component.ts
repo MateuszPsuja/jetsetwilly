@@ -32,6 +32,7 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   status: GameStatus = 'title';
   readonly muted = this.sound.muted;
+  readonly soundOn = this.sound.unlocked;
 
   private readonly unlockOnPointerDown = (): void => this.sound.unlock();
 

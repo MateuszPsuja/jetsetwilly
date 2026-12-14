@@ -78,4 +78,8 @@
       <a class="room-btn room-btn-primary" routerLink="/game">Play in 2D instead</a>
     </div>
   }
+
+  @if (!soundOn()) {
+    <div class="sound-hint" role="status">Click or press any key to enable sound</div>
+  }
 </div>
