@@ -7,7 +7,6 @@ import {
   makeFramedArtTexture,
   makeGameBoxFrontTexture,
   makeGameBoxSpineTexture,
-  makePaperNoteTexture,
   makeWallArtTexture,
   makeDeskWoodTexture,
   type GameBoxDesign,
@@ -307,22 +306,6 @@ export function createRoom(): Room {
   cassette2.position.set(-0.405, DESK_TOP_Y + 0.0165, -1.54);
   cassette2.rotation.y = 0.12;
   group.add(cassette2);
-
-  // ------------------------------------------------------------------
-  // Handwritten note, left of the TV on the desk
-  // ------------------------------------------------------------------
-  const note = new THREE.Group();
-  note.name = 'note';
-  note.position.set(-0.44, DESK_TOP_Y + 0.0012, -2.02);
-  note.rotation.y = 0.28;
-  const noteMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.16, 0.12),
-    new THREE.MeshStandardMaterial({ map: makePaperNoteTexture(), roughness: 0.9 })
-  );
-  noteMesh.rotation.x = -Math.PI / 2;
-  noteMesh.receiveShadow = true;
-  note.add(noteMesh);
-  group.add(note);
 
   // ------------------------------------------------------------------
   // Mug of hot coffee, front-right of the desk, with rising steam

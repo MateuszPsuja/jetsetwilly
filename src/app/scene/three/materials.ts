@@ -443,43 +443,6 @@ export function makeFramedArtTexture(): THREE.CanvasTexture {
   });
 }
 
-/** Handwritten paper note on the desk. */
-export function makePaperNoteTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(256, 192, (ctx, w, h) => {
-    ctx.fillStyle = '#e6ddc4';
-    ctx.fillRect(0, 0, w, h);
-    // Aged edges.
-    const rand = makeRandom(4242);
-    ctx.globalAlpha = 0.08;
-    for (let i = 0; i < 500; i++) {
-      ctx.fillStyle = rand() > 0.5 ? '#8a7a5a' : '#ffffff';
-      ctx.fillRect(rand() * w, rand() * h, 2, 1);
-    }
-    ctx.globalAlpha = 1;
-    // Scribbled handwriting: wavy ink lines with a heading.
-    ctx.strokeStyle = '#2a3a6e';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    for (let line = 0; line < 6; line++) {
-      const y = 44 + line * 22;
-      const width = line === 0 ? w * 0.5 : w * (0.55 + rand() * 0.3);
-      ctx.beginPath();
-      for (let x = 24; x <= 24 + width; x += 6) {
-        const yy = y + Math.sin(x * 0.35 + line * 2) * 2.4;
-        if (x === 24) ctx.moveTo(x, yy);
-        else ctx.lineTo(x, yy);
-      }
-      ctx.stroke();
-    }
-    // Coffee ring stain, bottom corner.
-    ctx.strokeStyle = 'rgba(122, 74, 32, 0.35)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(w - 46, h - 40, 24, 0, Math.PI * 2);
-    ctx.stroke();
-  });
-}
-
 /**
  * Single fiddle-leaf fig leaf as an alpha cutout: broad rounded blade with a
  * narrow base and a wide, slightly wavy tip, deep green with a lighter midrib
