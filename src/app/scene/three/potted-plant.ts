@@ -3,8 +3,9 @@ import { makeFiddleLeafTexture, makeRandom } from './materials';
 
 /**
  * Fiddle-leaf fig in a terracotta ceramic pot, stylised for the den: slender
- * woody stems ~1.1-1.2 m tall with broad paddle leaves (27 in total) spread
- * from mid-stem to the top, total height ~1.7 m.
+ * woody stems ~1.1-1.2 m tall with broad paddle leaves (42 in total) spread
+ * from mid-stem to the top, total height ~1.7 m. The leaf palette is kept
+ * dark and muted so the plant sits in the shadows of the night-time den.
  *
  * Local origin: centre of the pot bottom; the plant grows along +y.
  */
@@ -31,12 +32,17 @@ const STEMS: StemSpec[] = [
 /** Leaf parameters along each stem: t, yaw offset, tilt from vertical, scale. */
 const LEAF_SLOTS = [
   { t: 0.24, yaw: 0.7, tilt: 1.3, scale: 0.55 },
+  { t: 0.28, yaw: 5.1, tilt: 1.28, scale: 0.6 },
   { t: 0.32, yaw: 3.4, tilt: 1.25, scale: 0.65 },
+  { t: 0.38, yaw: 1.2, tilt: 1.22, scale: 0.71 },
   { t: 0.45, yaw: 5.6, tilt: 1.2, scale: 0.78 },
+  { t: 0.5, yaw: 3.0, tilt: 1.15, scale: 0.82 },
   { t: 0.55, yaw: 1.9, tilt: 1.1, scale: 0.86 },
   { t: 0.65, yaw: 4.1, tilt: 1.0, scale: 0.94 },
+  { t: 0.7, yaw: 1.6, tilt: 0.95, scale: 0.98 },
   { t: 0.75, yaw: 0.3, tilt: 0.9, scale: 1.02 },
   { t: 0.84, yaw: 2.6, tilt: 0.8, scale: 1.1 },
+  { t: 0.88, yaw: 5.9, tilt: 0.75, scale: 1.14 },
   { t: 0.91, yaw: 4.8, tilt: 0.7, scale: 1.18 },
   { t: 0.97, yaw: 1.4, tilt: 0.55, scale: 1.26 },
 ];

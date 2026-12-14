@@ -839,9 +839,9 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
     // Blade fill: deep green gradient, darker base to fresher tip.
     outline();
     const fill = ctx.createLinearGradient(0, h, 0, 0);
-    fill.addColorStop(0, '#2e5d2a');
-    fill.addColorStop(0.55, '#376b2f');
-    fill.addColorStop(1, '#3f7a33');
+    fill.addColorStop(0, '#1f3f1d');
+    fill.addColorStop(0.55, '#265023');
+    fill.addColorStop(1, '#2c5c27');
     ctx.fillStyle = fill;
     ctx.fill();
 
@@ -852,7 +852,7 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
 
     // Side veins fanning up and out from the midrib.
     const rand = makeRandom(777);
-    ctx.strokeStyle = 'rgba(150, 190, 120, 0.5)';
+    ctx.strokeStyle = 'rgba(104, 134, 84, 0.4)';
     ctx.lineWidth = 1.6;
     for (let i = 0; i < 9; i++) {
       const y0 = h - 24 - i * 18;
@@ -871,7 +871,7 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
     }
 
     // Midrib: lighter, tapering toward the tip.
-    ctx.strokeStyle = 'rgba(170, 205, 140, 0.85)';
+    ctx.strokeStyle = 'rgba(118, 148, 98, 0.6)';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(cx, h - 6);
@@ -881,7 +881,7 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
     // Faint sheen blotches for the waxy leaf surface.
     ctx.globalAlpha = 0.08;
     for (let i = 0; i < 26; i++) {
-      ctx.fillStyle = rand() > 0.5 ? '#7fae62' : '#1d421b';
+      ctx.fillStyle = rand() > 0.5 ? '#48683a' : '#152f14';
       const rx = 6 + rand() * 14;
       ctx.beginPath();
       ctx.ellipse(
@@ -900,12 +900,12 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
 
     // Slightly darker edge.
     outline();
-    ctx.strokeStyle = 'rgba(23, 52, 20, 0.8)';
+    ctx.strokeStyle = 'rgba(16, 38, 15, 0.85)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
     // Short stem stub below the blade.
-    ctx.strokeStyle = '#4a6a35';
+    ctx.strokeStyle = '#35522b';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath();
