@@ -586,6 +586,126 @@ export function makeFiddleLeafTexture(): THREE.CanvasTexture {
   });
 }
 
+/**
+ * Single-stroke neon glyphs for the Sinclair-style wordmark: blocky lowercase
+ * letterforms on a shared grid (x-height 0.75, ascender 1.0), x right, y up,
+ * per-glyph local coordinates. Stylised approximations, not copied vector art.
+ */
+export interface NeonGlyph {
+  w: number;
+  strokes: [number, number][][];
+}
+
+export const NEON_GLYPHS: Record<string, NeonGlyph> = {
+  s: { w: 0.8, strokes: [[[0.8, 0.75], [0, 0.75], [0, 0.375], [0.8, 0.375], [0.8, 0], [0, 0]]] },
+  i: { w: 0.3, strokes: [[[0.15, 0.75], [0.15, 0]], [[0.15, 0.97], [0.15, 0.87]]] },
+  n: { w: 0.8, strokes: [[[0, 0], [0, 0.75], [0.8, 0.75], [0.8, 0]]] },
+  c: { w: 0.8, strokes: [[[0.8, 0.75], [0, 0.75], [0, 0], [0.8, 0]]] },
+  l: { w: 0.3, strokes: [[[0.15, 1.0], [0.15, 0]]] },
+  a: { w: 0.8, strokes: [[[0, 0.75], [0.8, 0.75], [0.8, 0], [0, 0], [0, 0.25], [0.8, 0.25]]] },
+  r: { w: 0.6, strokes: [[[0, 0], [0, 0.75], [0.6, 0.75], [0.6, 0.5]]] },
+};
+
+/** Canvas-space layout of the sign; the 3D tubes mirror it in metres. */
+export const NEON_LAYOUT = {
+  canvasW: 1024,
+  canvasH: 352,
+  scale: 100,
+  kern: 25,
+  left: 40,
+  baseline: 188,
+  stripeTop: 113,
+  stripeBottom: 188,
+  stripeX0Frac: 0.73,
+  stripeGap: 58,
+} as const;
+
+export const STRIPE_COLORS = ['#1f3fff', '#2f7bff', '#3fb6ff', '#7fe3ff'];
+
+const NEON_HALO_COLOR = '#1668ff';
+
+/**
+ * Neon halo for the sign tubes: glyph strokes drawn under a wide blur in their
+ * tube color with no sharp core pass, so the plane reads as a soft glow hugging
+ * the tubes (storefront-neon reference) and can never ghost as letterforms.
+ */
+export function makeNeonSignHaloTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(NEON_LAYOUT.canvasW, NEON_LAYOUT.canvasH, (ctx) => {
+    const haloStroke = (
+      points: [number, number][],
+      color: string,
+      width: number
+    ): void => {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 46;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = 0.5;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    };
+
+    let penX = 0;
+    for (const letter of 'sinclair') {
+      const glyph = NEON_GLYPHS[letter];
+      for (const stroke of glyph.strokes) {
+        haloStroke(
+          stroke.map(([ux, uy]) => [
+            NEON_LAYOUT.left + penX + ux * NEON_LAYOUT.scale,
+            NEON_LAYOUT.baseline - uy * NEON_LAYOUT.scale,
+          ]),
+          NEON_HALO_COLOR,
+          0.3 * NEON_LAYOUT.scale
+        );
+      }
+      penX += glyph.w * NEON_LAYOUT.scale + NEON_LAYOUT.kern;
+    }
+    const shear = 0.35 * (NEON_LAYOUT.stripeBottom - NEON_LAYOUT.stripeTop);
+    STRIPE_COLORS.forEach((color, i) => {
+      const x = NEON_LAYOUT.canvasW * NEON_LAYOUT.stripeX0Frac + i * NEON_LAYOUT.stripeGap;
+      haloStroke(
+        [
+          [x, NEON_LAYOUT.stripeBottom],
+          [x + shear, NEON_LAYOUT.stripeTop],
+        ],
+        color,
+        0.34 * NEON_LAYOUT.scale
+      );
+    });
+  });
+}
+
+/**
+ * Wall glow for the neon sign: one big soft elliptical pool of pure gradient —
+ * no glyph content at all, so no letterform can survive — fading to zero
+ * before the plane edges. Additive-blended dimly by the caller.
+ */
+export function makeNeonSignWallGlowTexture(
+  planeWidth: number,
+  planeHeight: number
+): THREE.CanvasTexture {
+  const canvasW = NEON_LAYOUT.canvasW;
+  const canvasH = Math.round((canvasW * planeHeight) / planeWidth);
+
+  return makeCanvasTexture(canvasW, canvasH, (ctx, w, h) => {
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(1, h / w);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.5);
+    pool.addColorStop(0, 'rgba(90, 150, 255, 0.5)');
+    pool.addColorStop(0.4, 'rgba(90, 150, 255, 0.2)');
+    pool.addColorStop(1, 'rgba(90, 150, 255, 0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(-w, -w, w * 2, w * 2);
+    ctx.restore();
+  });
+}
+
 /** Soft white steam wisp: radial-gradient puffs drifting up a sine path. */
 export function makeSteamTexture(): THREE.CanvasTexture {
   return makeCanvasTexture(64, 128, (ctx, w, h) => {

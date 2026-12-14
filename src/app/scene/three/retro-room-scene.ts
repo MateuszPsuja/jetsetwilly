@@ -28,6 +28,7 @@ export class RetroRoomScene {
   private readonly lighting: LightingRig;
   private readonly grade: GradePost;
   private readonly roomUpdateSteam: (elapsed: number) => void;
+  private readonly roomUpdateNeonSign: (elapsed: number) => void;
   private readonly crtMaterial: THREE.ShaderMaterial;
   private readonly bridge: PhaserCrtBridge;
   private readonly host: HTMLElement;
@@ -79,6 +80,7 @@ export class RetroRoomScene {
     const room = createRoom();
     this.scene.add(room.group);
     this.roomUpdateSteam = room.updateSteam;
+    this.roomUpdateNeonSign = room.updateNeonSign;
 
     // Hero model: wood-clad console TV, screen angled towards the camera.
     const tv = createConsoleTv(bridge.texture, bridge.resolution);
@@ -129,6 +131,7 @@ export class RetroRoomScene {
       this.crtMaterial.uniforms['uTime'].value = elapsed;
       this.bridge.texture.needsUpdate = true;
       this.roomUpdateSteam(elapsed);
+      this.roomUpdateNeonSign(elapsed);
       this.grade.updateTime(elapsed);
       this.grade.render();
       if (!this.readyFired) {

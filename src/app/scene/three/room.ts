@@ -14,6 +14,7 @@ import {
 } from './materials';
 import { createPottedPlant } from './potted-plant';
 import { createMugSteam } from './mug-steam';
+import { createNeonSign, NEON_SIGN_STANDOFF } from './neon-sign';
 
 export const ROOM_WIDTH = 4.6;
 export const ROOM_DEPTH = 4.6;
@@ -21,6 +22,8 @@ export const ROOM_HEIGHT = 2.7;
 export const DESK_TOP_Y = 0.75;
 
 const WALL_Z = -ROOM_DEPTH / 2;
+const NEON_SIGN_X = -1.05;
+const NEON_SIGN_Y = 1.66;
 
 const GAME_BOXES: GameBoxDesign[] = [
   { title: 'COSMIC', subtitle: 'RUNNER', bg: '#1a2a5e', accent: '#e05a18', ink: '#f2e9d0' },
@@ -73,6 +76,7 @@ function gameBox(design: GameBoxDesign, w: number, h: number, d: number): THREE.
 export interface Room {
   group: THREE.Group;
   updateSteam: (elapsed: number) => void;
+  updateNeonSign: (elapsed: number) => void;
 }
 
 export function createRoom(): Room {
@@ -215,6 +219,13 @@ export function createRoom(): Room {
   group.add(wallArt);
 
   // ------------------------------------------------------------------
+  // Neon sign on the back wall, left portion above the plant
+  // ------------------------------------------------------------------
+  const neonSign = createNeonSign();
+  neonSign.group.position.set(NEON_SIGN_X, NEON_SIGN_Y, WALL_Z + NEON_SIGN_STANDOFF);
+  group.add(neonSign.group);
+
+  // ------------------------------------------------------------------
   // Shelf right of the art: game boxes + a cassette stack
   // ------------------------------------------------------------------
   const shelfWood = new THREE.MeshStandardMaterial({ color: 0x2e1c0e, roughness: 0.6 });
@@ -354,5 +365,5 @@ export function createRoom(): Room {
   mug.add(steam.group);
   group.add(mug);
 
-  return { group, updateSteam: steam.update };
+  return { group, updateSteam: steam.update, updateNeonSign: neonSign.update };
 }

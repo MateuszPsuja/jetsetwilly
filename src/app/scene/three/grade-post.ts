@@ -77,12 +77,10 @@ export function createGradePost(
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
 
-  const bloom = new UnrealBloomPass(
-    new THREE.Vector2(1, 1),
-    0.35,
-    0.6,
-    0.72
-  );
+  // Strength halved and radius tightened per user feedback: the bloom spread
+  // is the visible glow pool; at this setting it hugs the tubes instead of
+  // washing the wall.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.175, 0.35, 0.72);
   composer.addPass(bloom);
 
   const grade = new ShaderPass(GradeShader);
