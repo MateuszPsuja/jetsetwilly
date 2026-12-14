@@ -31,9 +31,12 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
   private scene: GameScene | null = null;
 
   status: GameStatus = 'title';
-  muted = false;
+  readonly muted = this.sound.muted;
+
+  private readonly unlockOnPointerDown = (): void => this.sound.unlock();
 
   ngAfterViewInit(): void {
+    window.addEventListener('pointerdown', this.unlockOnPointerDown, { once: true });
     const events: GameEvents = {
       onLivesChanged: () => {},
       onGlassesChanged: () => {},
@@ -61,6 +64,7 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('pointerdown', this.unlockOnPointerDown);
     this.sound.stopMusic();
     this.game?.destroy(true, false);
     this.game = null;
@@ -93,7 +97,7 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   toggleMute(): void {
     this.sound.unlock();
-    this.muted = this.sound.toggleMute();
+    this.sound.toggleMute();
   }
 
   startTouchControl(action: 'left' | 'right' | 'jump' | 'climbUp' | 'climbDown'): void {

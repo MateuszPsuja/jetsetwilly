@@ -27,8 +27,8 @@ describe('JetSetWillyComponent', () => {
   });
 
   it('should toggle mute via toggleMute', () => {
-    const initial = component.muted;
+    const initial = component.muted();
     component.toggleMute();
-    expect(component.muted).toBe(!initial);
+    expect(component.muted()).toBe(!initial);
   });
 });

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 export type MusicTrack = 'title' | 'game';
 
@@ -26,11 +26,20 @@ const GAME_TUNE: number[] = [
   0x40, 0x40, 0x40, 0x40, 0x44, 0x44, 0x4c, 0x4c, 0x56, 0x60, 0x66, 0x60, 0x56, 0x56, 0x66, 0x66,
   0x51, 0x56, 0x60, 0x56, 0x51, 0x51, 0x60, 0x60, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40,
 ];
+const MUTE_STORAGE_KEY = 'jet-set-willy-muted';
 const BEEPER_K = 34050;
 const MUSIC_NOTE_SECONDS = 0.15;
 const MUSIC_VOLUME = 0.016;
 const MUSIC_SCHEDULER_MS = 80;
 const MUSIC_LOOKAHEAD_SECONDS = 0.2;
+
+function readStoredMuted(): boolean {
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Synthesizes short sound effects and background music with the Web Audio API.
@@ -39,7 +48,8 @@ const MUSIC_LOOKAHEAD_SECONDS = 0.2;
  */
 @Injectable({ providedIn: 'root' })
 export class JetSoundService {
-  muted = false;
+  /** Single source of truth for the mute state, persisted across reloads. */
+  readonly muted = signal(readStoredMuted());
   private ctx: AudioContext | null = null;
   private musicTrack: MusicTrack | null = null;
   private musicTimer: number | null = null;
@@ -58,8 +68,14 @@ export class JetSoundService {
   }
 
   toggleMute(): boolean {
-    this.muted = !this.muted;
-    return this.muted;
+    const next = !this.muted();
+    this.muted.set(next);
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // Storage unavailable (private mode etc.): keep the in-memory state.
+    }
+    return next;
   }
 
   /** Request background music for a game state; silent until the ctx is running. */
@@ -105,7 +121,7 @@ export class JetSoundService {
   private scheduleMusic(): void {
     const ctx = this.ensure();
     if (!ctx || this.musicTrack === null) return;
-    if (this.muted) {
+    if (this.muted()) {
       this.musicNextTime = ctx.currentTime + 0.08;
       return;
     }
@@ -206,7 +222,7 @@ export class JetSoundService {
     delay = 0,
     slideTo?: number
   ): void {
-    if (this.muted) return;
+    if (this.muted()) return;
     const ctx = this.ensure();
     if (!ctx) return;
     if (ctx.state === 'suspended') void ctx.resume();

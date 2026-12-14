@@ -38,13 +38,16 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
 
   readonly ready = signal(false);
   readonly failed = signal(false);
-  readonly muted = signal(false);
+  readonly muted = this.sound.muted;
   readonly status = signal<GameStatus>('title');
+
+  private readonly unlockOnPointerDown = (): void => this.sound.unlock();
 
   private three: RetroRoomScene | null = null;
   private bridge: PhaserCrtBridge | null = null;
 
   ngAfterViewInit(): void {
+    window.addEventListener('pointerdown', this.unlockOnPointerDown, { once: true });
     try {
       this.bridge = createPhaserCrtBridge(this.sound, {
         onLivesChanged: () => {},
@@ -64,6 +67,7 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    window.removeEventListener('pointerdown', this.unlockOnPointerDown);
     this.three?.dispose();
     this.three = null;
     this.bridge?.dispose();
@@ -80,7 +84,7 @@ export class RetroRoomComponent implements AfterViewInit, OnDestroy {
 
   toggleMute(): void {
     this.sound.unlock();
-    this.muted.set(this.sound.toggleMute());
+    this.sound.toggleMute();
   }
 
 
