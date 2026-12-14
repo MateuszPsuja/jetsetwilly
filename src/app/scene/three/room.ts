@@ -6,6 +6,7 @@ import {
   makeFramedArtTexture,
   makeGameBoxFrontTexture,
   makeGameBoxSpineTexture,
+  makeMugPrintTexture,
   makeWallArtTexture,
   makeDeskWoodTexture,
   type GameBoxDesign,
@@ -301,17 +302,24 @@ export function createRoom(): Room {
   mug.name = 'mug';
   mug.position.set(0.42, DESK_TOP_Y, -1.62);
 
-  const ceramic = new THREE.MeshStandardMaterial({
-    color: 0xb9b2a2,
-    roughness: 0.3,
+  const mugGlazeBlack = new THREE.MeshStandardMaterial({
+    color: 0x0b0b0d,
+    roughness: 0.25,
+  });
+  const mugPrint = new THREE.MeshStandardMaterial({
+    map: makeMugPrintTexture(),
+    roughness: 0.25,
     side: THREE.DoubleSide,
   });
   // Open-topped cup so the recessed coffee surface reads as "not full".
+  // Rotated π so the print (canvas center, u=0.5) faces the default camera.
   const mugBody = new THREE.Mesh(
     new THREE.CylinderGeometry(0.037, 0.033, 0.092, 24, 1, true),
-    ceramic
+    mugPrint
   );
+  mugBody.name = 'mug-body';
   mugBody.position.y = 0.046;
+  mugBody.rotation.y = Math.PI;
   mugBody.castShadow = true;
   mugBody.receiveShadow = true;
   mug.add(mugBody);
@@ -324,7 +332,11 @@ export function createRoom(): Room {
   coffee.position.y = 0.074;
   mug.add(coffee);
 
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0065, 10, 22, Math.PI), ceramic);
+  const handle = new THREE.Mesh(
+    new THREE.TorusGeometry(0.024, 0.0065, 10, 22, Math.PI),
+    mugGlazeBlack
+  );
+  handle.name = 'mug-handle';
   handle.position.set(0.036, 0.048, 0);
   handle.rotation.z = -Math.PI / 2;
   handle.castShadow = true;

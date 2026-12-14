@@ -1057,3 +1057,107 @@ export function makeSteamTexture(): THREE.CanvasTexture {
     }
   });
 }
+
+const MUG_SPRITE_CRAB = [
+  '..1.....1..',
+  '...1...1...',
+  '..1111111..',
+  '.11.111.11.',
+  '11111111111',
+  '1.1111111.1',
+  '1.1.....1.1',
+  '...11.11...',
+];
+
+const MUG_SPRITE_SQUID = [
+  '...11...',
+  '..1111..',
+  '.111111.',
+  '11.11.11',
+  '11111111',
+  '..1..1..',
+  '.1.11.1.',
+  '1.1..1.1',
+];
+
+const MUG_SPRITE_OCTOPUS = [
+  '....1111....',
+  '.1111111111.',
+  '111111111111',
+  '111..11..111',
+  '111111111111',
+  '...11..11...',
+  '..11.11.11..',
+  '11........11',
+];
+
+const MUG_SPRITE_BUNKER = [
+  '...111111...',
+  '..11111111..',
+  '.1111111111.',
+  '111111111111',
+  '1111....1111',
+  '111......111',
+];
+
+const MUG_SPRITE_SHIP = [
+  '....1....',
+  '...111...',
+  '..11111..',
+  '.1111111.',
+  '111111111',
+];
+
+/**
+ * Arcade print for the black mug: rows of pixel invaders over red bunkers
+ * with a small player ship. Centered on the canvas so the wrap seam (u=0/1)
+ * stays plain black ceramic; invented artwork, no real trademarks.
+ */
+export function makeMugPrintTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#0b0b0d';
+    ctx.fillRect(0, 0, w, h);
+
+    const drawSprite = (
+      sprite: string[],
+      color: string,
+      cell: number,
+      x: number,
+      y: number
+    ): void => {
+      ctx.fillStyle = color;
+      for (let ry = 0; ry < sprite.length; ry++) {
+        const row = sprite[ry];
+        for (let rx = 0; rx < row.length; rx++) {
+          if (row[rx] === '1') {
+            ctx.fillRect(x + rx * cell, y + ry * cell, cell, cell);
+          }
+        }
+      }
+    };
+
+    const drawRow = (
+      sprite: string[],
+      color: string,
+      cell: number,
+      count: number,
+      gap: number,
+      y: number
+    ): void => {
+      const spriteWidth = sprite[0].length * cell;
+      const totalWidth = count * spriteWidth + (count - 1) * gap;
+      let x = Math.round((w - totalWidth) / 2);
+      for (let i = 0; i < count; i++) {
+        drawSprite(sprite, color, cell, x, y);
+        x += spriteWidth + gap;
+      }
+    };
+
+    const cell = 2.5;
+    drawRow(MUG_SPRITE_CRAB, '#a4d437', cell, 3, 20, 40);
+    drawRow(MUG_SPRITE_SQUID, '#6ec8d8', cell, 4, 16, 74);
+    drawRow(MUG_SPRITE_OCTOPUS, '#f06292', cell, 3, 20, 108);
+    drawRow(MUG_SPRITE_BUNKER, '#e5342b', cell, 3, 26, 142);
+    drawRow(MUG_SPRITE_SHIP, '#6ec8d8', cell, 1, 0, 171);
+  });
+}
