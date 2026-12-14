@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
-  makeCassetteTexture,
   makeDarkPlasterTexture,
   makeFloorTexture,
   makeFramedArtTexture,
@@ -14,6 +13,8 @@ import {
 import { createPottedPlant } from './potted-plant';
 import { createMugSteam } from './mug-steam';
 import { createNeonSign, NEON_SIGN_STANDOFF } from './neon-sign';
+import { createCassetteTape } from './cassette-tape';
+import { createCassetteCase } from './cassette-case';
 
 export const ROOM_WIDTH = 4.6;
 export const ROOM_DEPTH = 4.6;
@@ -111,26 +112,6 @@ export function createRoom(): Room {
     metalness: 0,
   });
   const deskLegMaterial = new THREE.MeshStandardMaterial({ color: 0x241608, roughness: 0.6 });
-
-  // Shared cassette-tape resources: dark shell, printed label facing up.
-  const cassetteShellMaterial = new THREE.MeshStandardMaterial({ color: 0x232327, roughness: 0.7 });
-  const cassetteLabelMaterial = new THREE.MeshStandardMaterial({
-    map: makeCassetteTexture(),
-    roughness: 0.8,
-  });
-  const cassetteBodyGeo = new THREE.BoxGeometry(0.1, 0.011, 0.068);
-  const cassetteLabelGeo = new THREE.PlaneGeometry(0.094, 0.062);
-  const makeCassette = (): THREE.Group => {
-    const tape = new THREE.Group();
-    const shell = new THREE.Mesh(cassetteBodyGeo, cassetteShellMaterial);
-    shell.castShadow = true;
-    shell.receiveShadow = true;
-    const label = new THREE.Mesh(cassetteLabelGeo, cassetteLabelMaterial);
-    label.rotation.x = -Math.PI / 2;
-    label.position.y = 0.0056;
-    tape.add(shell, label);
-    return tape;
-  };
 
   // ------------------------------------------------------------------
   // Shell: floor, walls, ceiling, skirting
@@ -257,8 +238,9 @@ export function createRoom(): Room {
   boxC.rotation.set(0, -0.15, -0.16);
   shelf.add(boxC);
 
+  const shelfTape = createCassetteTape();
   for (let i = 0; i < 3; i++) {
-    const tape = makeCassette();
+    const tape = i === 0 ? shelfTape : shelfTape.clone(true);
     tape.position.set(-0.115, 0.014 + 0.0055 + i * 0.0112, 0.13);
     tape.rotation.y = 0.2 + i * 0.14;
     shelf.add(tape);
@@ -295,17 +277,22 @@ export function createRoom(): Room {
   group.add(plant);
 
   // ------------------------------------------------------------------
-  // Cassette tapes (stacked, front-left of the desk)
+  // Cassette case (back of the desk cluster) + tapes stacked in front
   // ------------------------------------------------------------------
-  const cassette1 = makeCassette();
-  cassette1.position.set(-0.42, DESK_TOP_Y + 0.0055, -1.55);
-  cassette1.rotation.y = 0.35;
-  group.add(cassette1);
+  const cassetteCase = createCassetteCase();
+  cassetteCase.position.set(-0.395, DESK_TOP_Y, -1.7);
+  cassetteCase.rotation.y = 0.35;
+  group.add(cassetteCase);
 
-  const cassette2 = cassette1.clone(true);
-  cassette2.position.set(-0.405, DESK_TOP_Y + 0.0165, -1.54);
-  cassette2.rotation.y = 0.12;
-  group.add(cassette2);
+  const cassetteBottom = createCassetteTape();
+  cassetteBottom.position.set(-0.4, DESK_TOP_Y + 0.0055, -1.56);
+  cassetteBottom.rotation.y = 0.3;
+  group.add(cassetteBottom);
+
+  const cassetteTop = createCassetteTape();
+  cassetteTop.position.set(-0.385, DESK_TOP_Y + 0.0165, -1.55);
+  cassetteTop.rotation.y = 0.08;
+  group.add(cassetteTop);
 
   // ------------------------------------------------------------------
   // Mug of hot coffee, front-right of the desk, with rising steam

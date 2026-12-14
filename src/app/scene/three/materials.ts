@@ -164,49 +164,415 @@ export function makeDarkPlasterTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** Cassette tape label: dark shell with a printed label and reel windows. */
-export function makeCassetteTexture(): THREE.CanvasTexture {
-  return makeCanvasTexture(256, 176, (ctx, w, h) => {
-    ctx.fillStyle = '#26262a';
-    ctx.fillRect(0, 0, w, h);
-    // Label.
-    ctx.fillStyle = '#d8cfb8';
-    ctx.fillRect(18, 14, w - 36, h - 62);
-    ctx.fillStyle = '#b80000';
-    ctx.fillRect(18, 14, w - 36, 16);
-    ctx.fillStyle = '#1a1a1a';
-    ctx.font = 'bold 15px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('MIXTAPE', w / 2, 27);
-    ctx.font = '13px monospace';
-    ctx.fillStyle = '#3a3a3a';
-    ctx.fillText('SIDE A', w / 2, 52);
-    ctx.strokeStyle = '#8a8272';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(48, 62, w - 96, 26);
-    // Reel windows.
-    ctx.fillStyle = '#141416';
+// ------------------------------------------------------------------
+// Shared 2D helpers
+// ------------------------------------------------------------------
+
+/** Deterministic alpha-scuffed strokes hugging a rect's edges (edge wear). */
+function drawEdgeWear(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  seed: number,
+  color: string,
+  count: number
+): void {
+  const rand = makeRandom(seed);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < count; i++) {
+    const edge = Math.floor(rand() * 4);
+    const t = rand();
+    const len = 6 + rand() * 26;
+    const inset = rand() * 5;
+    ctx.globalAlpha = 0.08 + rand() * 0.16;
+    ctx.lineWidth = 1 + rand() * 2;
     ctx.beginPath();
-    ctx.arc(w / 2 - 34, 75, 11, 0, Math.PI * 2);
-    ctx.arc(w / 2 + 34, 75, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#6e6455';
+    if (edge === 0) {
+      const px = x + t * w;
+      ctx.moveTo(px, y + inset);
+      ctx.lineTo(px + len * 0.3 * (rand() > 0.5 ? 1 : -1), y + inset + len * 0.25);
+    } else if (edge === 1) {
+      const px = x + t * w;
+      ctx.moveTo(px, y + h - inset);
+      ctx.lineTo(px + len * 0.3, y + h - inset - len * 0.25);
+    } else if (edge === 2) {
+      const py = y + t * h;
+      ctx.moveTo(x + inset, py);
+      ctx.lineTo(x + inset + len * 0.25, py + len * 0.3);
+    } else {
+      const py = y + t * h;
+      ctx.moveTo(x + w - inset, py);
+      ctx.lineTo(x + w - inset - len * 0.25, py + len * 0.3);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------
+// Matrix rain: procedural stroke cells, never font glyphs (jsdom runs
+// under @napi-rs/canvas, where exotic glyph fonts are unreliable).
+// ------------------------------------------------------------------
+
+const RAIN_LEAD = '#9dffa0';
+const RAIN_BRIGHT: readonly [number, number, number] = [0, 184, 0];
+const RAIN_DIM: readonly [number, number, number] = [0, 77, 0];
+
+function mixRainColor(t: number): string {
+  // Eased fade: mid-stream cells stay closer to the bright green and only
+  // the tail falls to the dim end, so streams read at desk-viewing distance.
+  const e = Math.pow(t, 1.35);
+  const r = Math.round(RAIN_BRIGHT[0] + (RAIN_DIM[0] - RAIN_BRIGHT[0]) * e);
+  const g = Math.round(RAIN_BRIGHT[1] + (RAIN_DIM[1] - RAIN_BRIGHT[1]) * e);
+  const b = Math.round(RAIN_BRIGHT[2] + (RAIN_DIM[2] - RAIN_BRIGHT[2]) * e);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/**
+ * One glyph cell: 2-4 deterministic mini-strokes on a 4x4 subgrid
+ * (verticals, horizontals, diagonals, hooks) that read as falling
+ * katakana-ish glyphs without depending on font coverage.
+ */
+function drawRainCell(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  rand: () => number
+): void {
+  const u = size / 4;
+  const strokes = 3 + Math.floor(rand() * 3);
+  ctx.lineWidth = Math.max(1, size * 0.18);
+  ctx.lineCap = 'round';
+  for (let s = 0; s < strokes; s++) {
+    const kind = Math.floor(rand() * 4);
     ctx.beginPath();
-    ctx.arc(w / 2 - 34, 75, 4, 0, Math.PI * 2);
-    ctx.arc(w / 2 + 34, 75, 4, 0, Math.PI * 2);
-    ctx.fill();
-    // Screw holes.
-    ctx.fillStyle = '#0e0e10';
-    [
-      [10, 10],
-      [w - 10, 10],
-      [10, h - 10],
-      [w - 10, h - 10],
-    ].forEach(([x, y]) => {
+    if (kind === 0) {
+      const x = cx + (Math.floor(rand() * 3) - 1) * u;
+      ctx.moveTo(x, cy - u * 1.7);
+      ctx.lineTo(x, cy + u * 1.7);
+    } else if (kind === 1) {
+      const y = cy + (Math.floor(rand() * 3) - 1) * u;
+      ctx.moveTo(cx - u * 1.7, y);
+      ctx.lineTo(cx + u * 1.7, y);
+    } else if (kind === 2) {
+      const dir = rand() > 0.5 ? 1 : -1;
+      ctx.moveTo(cx - u * 1.5 * dir, cy - u * 1.5);
+      ctx.lineTo(cx + u * 1.5 * dir, cy + u * 1.5);
+    } else {
+      const x = cx + (Math.floor(rand() * 3) - 1) * u;
+      const dir = rand() > 0.5 ? 1 : -1;
+      ctx.moveTo(x, cy - u * 1.7);
+      ctx.lineTo(x, cy + u * 1.7);
+      ctx.moveTo(x, cy + u * 0.3);
+      ctx.lineTo(x + u * 1.5 * dir, cy + u * 1.6);
+    }
+    ctx.stroke();
+  }
+}
+
+/**
+ * Falling glyph streams: per-column streams with a bright `#9dffa0` leading
+ * cell and a `#00b800 -> #004d00` fading trail on black. `density` (0-1) is
+ * the fraction of columns carrying a stream; fully deterministic via `seed`.
+ */
+function drawMatrixRain(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  seed: number,
+  density: number
+): void {
+  const rand = makeRandom(seed);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(x, y, w, h);
+
+  const cell = Math.max(5, Math.min(18, Math.round(h / 26)));
+  const cols = Math.ceil(w / cell);
+  const rows = Math.ceil(h / cell);
+  const maxLen = Math.max(4, Math.round(rows * 0.8));
+
+  for (let c = 0; c < cols; c++) {
+    if (rand() > density) continue;
+    const len = Math.max(3, Math.round(maxLen * (0.35 + rand() * 0.65)));
+    // Heads may start above the strip so streams flow in from the top edge.
+    const head = Math.floor(rand() * (rows + len));
+    const cx = x + c * cell + cell / 2;
+    for (let j = 0; j < len; j++) {
+      const row = head - j;
+      if (row < 0 || row >= rows) continue;
+      // Glyphs are stroked, so the stream colour must land on strokeStyle.
+      ctx.strokeStyle = j === 0 ? RAIN_LEAD : mixRainColor(j / (len - 1));
+      drawRainCell(ctx, cx, y + row * cell + cell / 2, cell * 0.8, rand);
+    }
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------
+// Cassette tape + Matrix game case
+// ------------------------------------------------------------------
+
+/** Plane sizes (metres) shared by the tape prop and the texture factories. */
+export const CASSETTE_LABEL_PLANE = { w: 0.094, h: 0.062 } as const;
+export const CASSETTE_DECK_PLANE = { w: 0.09, h: 0.056 } as const;
+
+/** Centre-to-centre distance from the tape centre to each reel window (m). */
+const REEL_OFFSET_M = 0.0205;
+/** Reel window radius on the label plane (m); circular, as on real cassettes. */
+const REEL_WINDOW_R_M = 0.0085;
+/** Centre tape-path window between the reels (m). */
+const CENTRE_WINDOW_W_M = 0.0118;
+const CENTRE_WINDOW_H_M = 0.0064;
+
+/**
+ * Cassette tape label, modelled on a Sinclair companion-cassette sticker:
+ * black label with chamfered top-right corner, green Matrix printing —
+ * small print top-left, green logo block top-right, SIDE A / 48K at the
+ * hub line, bold caption along the bottom and a narrow rain strip down the
+ * left edge. Circular reel windows and a centre tape-path window are cut
+ * out as alpha holes so the reel deck beneath shows through.
+ */
+export function makeCassetteLabelTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 352, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const lx = 10;
+    const ly = 10;
+    const lw = w - 20;
+    const lh = h - 20;
+    const chamfer = 36;
+
+    const labelPath = (): void => {
       ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + lw - chamfer, ly);
+      ctx.lineTo(lx + lw, ly + chamfer);
+      ctx.lineTo(lx + lw, ly + lh);
+      ctx.lineTo(lx, ly + lh);
+      ctx.closePath();
+    };
+
+    // Label base: black sticker, slightly darker than the shell.
+    labelPath();
+    ctx.fillStyle = '#0b0d0b';
+    ctx.fill();
+
+    ctx.save();
+    labelPath();
+    ctx.clip();
+
+    // Narrow matrix-rain strip down the left edge.
+    drawMatrixRain(ctx, lx + 6, ly + 8, 26, lh - 16, 4242, 1);
+
+    // Small print, top-left.
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '12px monospace';
+    ctx.fillStyle = '#4a8a55';
+    ctx.fillText('SOFTWARE BY MORPHEUS', lx + 40, ly + 24);
+    ctx.fillText('(C) 1999 ZION SOFTWARE LTD', lx + 40, ly + 40);
+
+    // Green logo block, top-right (kept clear of the chamfer).
+    const bx = 306;
+    const by = 22;
+    const bw = 164;
+    const bh = 60;
+    ctx.fillStyle = '#00c832';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#05130a';
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText('THE MATRIX', bx + bw / 2, by + 24);
+    ctx.font = '11px monospace';
+    ctx.fillText('COMPANION CASSETTE', bx + bw / 2, by + 46);
+
+    // Side and capacity at the hub line.
+    ctx.fillStyle = '#7ddf87';
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('SIDE A', lx + 40, h / 2);
+    ctx.textAlign = 'right';
+    ctx.fillText('48K', lx + lw - 16, h / 2);
+
+    // Bold caption along the bottom.
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 19px monospace';
+    ctx.fillStyle = '#9dffa0';
+    ctx.fillText('FOLLOW THE WHITE RABBIT: LOAD """', w / 2, ly + lh - 26);
+
+    // Hairline green border.
+    labelPath();
+    ctx.strokeStyle = 'rgba(0, 255, 65, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Reel windows: circular alpha holes; centre tape-path window between.
+    const winR = (REEL_WINDOW_R_M / CASSETTE_LABEL_PLANE.w) * w;
+    const winOff = (REEL_OFFSET_M / CASSETTE_LABEL_PLANE.w) * w;
+    const cW = (CENTRE_WINDOW_W_M / CASSETTE_LABEL_PLANE.w) * w;
+    const cH = (CENTRE_WINDOW_H_M / CASSETTE_LABEL_PLANE.h) * h;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const wx of [w / 2 - winOff, w / 2 + winOff]) {
+      ctx.beginPath();
+      ctx.arc(wx, h / 2, winR, 0, Math.PI * 2);
       ctx.fill();
-    });
+    }
+    ctx.fillRect(w / 2 - cW / 2, h / 2 - cH / 2, cW, cH);
+    ctx.restore();
+
+    // Window rims.
+    ctx.strokeStyle = 'rgba(0, 255, 65, 0.22)';
+    ctx.lineWidth = 2;
+    for (const wx of [w / 2 - winOff, w / 2 + winOff]) {
+      ctx.beginPath();
+      ctx.arc(wx, h / 2, winR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeRect(w / 2 - cW / 2, h / 2 - cH / 2, cW, cH);
+
+    // Edge wear.
+    drawEdgeWear(ctx, lx, ly, lw, lh, 88, 'rgba(150, 180, 150, 0.5)', 22);
+  });
+}
+
+/**
+ * Reel deck seen through the label's windows: dark deck with two black
+ * toothed hubs over faint tape windings, and a tape-path band behind the
+ * centre window. Purely texture — the hubs are a few px on screen at camera
+ * distance, so no extra geometry.
+ */
+export function makeReelDeckTexture(): THREE.CanvasTexture {
+  return makeCanvasTexture(512, 320, (ctx, w, h) => {
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, w, h);
+
+    const rand = makeRandom(5150);
+    ctx.globalAlpha = 0.05;
+    for (let i = 0; i < 500; i++) {
+      ctx.fillStyle = rand() > 0.5 ? '#26262a' : '#0c0c0e';
+      ctx.fillRect(rand() * w, rand() * h, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    const cy = h / 2;
+    const hubOff = (REEL_OFFSET_M / CASSETTE_DECK_PLANE.w) * w;
+    // Tape-path band behind the centre window, with pressure-pad ridges.
+    const bandW = (CENTRE_WINDOW_W_M / CASSETTE_DECK_PLANE.w) * w + 24;
+    const bandH = (CENTRE_WINDOW_H_M / CASSETTE_DECK_PLANE.h) * h + 16;
+    ctx.fillStyle = '#3c3c40';
+    ctx.fillRect(w / 2 - bandW / 2, cy - bandH / 2, bandW, bandH);
+    ctx.fillStyle = 'rgba(12, 12, 14, 0.6)';
+    for (let x = w / 2 - bandW / 2 + 4; x < w / 2 + bandW / 2 - 4; x += 6) {
+      ctx.fillRect(x, cy - bandH / 2 + 3, 2, bandH - 6);
+    }
+
+    // Unequal windings: the left reel still carries more tape.
+    for (const [dx, r] of [
+      [-hubOff, 48],
+      [hubOff, 40],
+    ]) {
+      const cx = w / 2 + dx;
+      // Tape windings with subtle concentric texture.
+      ctx.fillStyle = '#2a211a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(10, 8, 6, 0.5)';
+      ctx.lineWidth = 1.5;
+      for (let rr = r - 5; rr > 30; rr -= 6) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Faint sheen arc across the windings.
+      ctx.strokeStyle = 'rgba(200, 210, 220, 0.08)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 8, -2.4, -1.2);
+      ctx.stroke();
+      // Black toothed hub: 12-tooth gear silhouette.
+      ctx.fillStyle = '#0a0a0c';
+      ctx.beginPath();
+      const teeth = 12;
+      for (let t = 0; t < teeth * 2; t++) {
+        const a = (t * Math.PI) / teeth;
+        const rr = t % 2 === 0 ? 27 : 21;
+        const px = cx + Math.cos(a) * rr;
+        const py = cy + Math.sin(a) * rr;
+        if (t === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      // Hub rim highlight + centre hole.
+      ctx.strokeStyle = 'rgba(160, 170, 160, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 27, -2.6, -0.6);
+      ctx.stroke();
+      ctx.fillStyle = '#050506';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+}
+
+/**
+ * Matrix game case cover insert: dense procedural rain on black, a glowing
+ * "THE MATRIX" title block over a soft dark pool, dimmer subtitle, thin
+ * green frame border and corner wear.
+ */
+export function makeMatrixCaseCoverTexture(): THREE.CanvasTexture {
+  // Matches the 0.054 x 0.082 m portrait insert ratio.
+  return makeCanvasTexture(340, 512, (ctx, w, h) => {
+    drawMatrixRain(ctx, 0, 0, w, h, 19990331, 0.92);
+
+    // Soft dark pool hugging the title block (squashed ellipse) so the print
+    // stays readable without swallowing the rain field around it.
+    ctx.save();
+    ctx.translate(w / 2, h * 0.5);
+    ctx.scale(1, 0.5);
+    const pool = ctx.createRadialGradient(0, 0, 20, 0, 0, w * 0.36);
+    pool.addColorStop(0, 'rgba(0, 10, 3, 0.8)');
+    pool.addColorStop(0.6, 'rgba(0, 10, 3, 0.42)');
+    pool.addColorStop(1, 'rgba(0, 10, 3, 0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(-w, -w, w * 2, w * 2);
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 40px monospace';
+    ctx.shadowColor = '#00ff41';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = '#00ff41';
+    ctx.fillText('THE MATRIX', w / 2, h * 0.44);
+    ctx.shadowBlur = 0;
+
+    ctx.font = '16px monospace';
+    ctx.fillStyle = '#2f9e44';
+    ctx.fillText('FOLLOW THE WHITE RABBIT', w / 2, h * 0.565);
+
+    // Thin frame border.
+    ctx.strokeStyle = 'rgba(0, 255, 65, 0.5)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(12, 12, w - 24, h - 24);
+
+    drawEdgeWear(ctx, 6, 6, w - 12, h - 12, 6161, 'rgba(120, 255, 140, 0.4)', 30);
   });
 }
 
