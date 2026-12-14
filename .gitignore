@@ -31,6 +31,7 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+.playwright-mcp/
 .angulardoc.json
 .sass-cache/
 /connect.lock

@@ -51,7 +51,10 @@ export class JetSetWillyComponent implements AfterViewInit, OnDestroy {
 
   /** Dev/validation aid: `?room=<id>` starts the game and jumps straight to that room. */
   private scheduleRoomJumpFromQuery(): void {
-    const roomId = new URLSearchParams(window.location.search).get('room');
+    const hashQuery = window.location.hash.split('?')[1] ?? '';
+    const roomId =
+      new URLSearchParams(window.location.search).get('room') ??
+      new URLSearchParams(hashQuery).get('room');
     const scene = this.scene;
     if (!roomId || !scene) return;
     void scene.whenReady().then(() => scene.jumpToRoom(roomId));
