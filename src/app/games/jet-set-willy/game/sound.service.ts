@@ -55,6 +55,7 @@ export class JetSoundService {
   private musicTimer: number | null = null;
   private musicIndex = 0;
   private musicNextTime = 0;
+  private scheduledNotes: { gain: GainNode; start: number; end: number }[] = [];
 
   /** Call from a user gesture to create/resume the AudioContext. */
   unlock(): void {
@@ -69,6 +70,7 @@ export class JetSoundService {
 
   toggleMute(): boolean {
     const next = !this.muted();
+    if (next) this.silenceScheduledNotes();
     this.muted.set(next);
     try {
       localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
@@ -105,7 +107,15 @@ export class JetSoundService {
   private beginMusic(): void {
     if (this.musicTimer !== null || this.musicTrack === null) return;
     const ctx = this.ensure();
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      // Browsers that permit autoplay can start music without a gesture;
+      // blocked ones stay suspended until unlock() resumes them.
+      void ctx.resume().then(() => {
+        if (ctx.state === 'running') this.beginMusic();
+      });
+      return;
+    }
     this.musicNextTime = ctx.currentTime + 0.08;
     this.musicTimer = window.setInterval(() => this.scheduleMusic(), MUSIC_SCHEDULER_MS);
     this.scheduleMusic();
@@ -118,9 +128,26 @@ export class JetSoundService {
     }
   }
 
+  /** Hard-stop notes that are already scheduled so muting is audible immediately. */
+  private silenceScheduledNotes(): void {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    for (const note of this.scheduledNotes) {
+      note.gain.gain.cancelScheduledValues(now);
+      if (note.start >= now) {
+        note.gain.gain.setValueAtTime(0.0001, now);
+      } else {
+        note.gain.gain.linearRampToValueAtTime(0.0001, now + 0.02);
+      }
+    }
+    this.scheduledNotes = [];
+  }
+
   private scheduleMusic(): void {
     const ctx = this.ensure();
     if (!ctx || this.musicTrack === null) return;
+    this.scheduledNotes = this.scheduledNotes.filter(note => note.end > ctx.currentTime);
     if (this.muted()) {
       this.musicNextTime = ctx.currentTime + 0.08;
       return;
@@ -156,6 +183,7 @@ export class JetSoundService {
     gain.connect(ctx.destination);
     osc.start(start);
     osc.stop(start + duration + 0.03);
+    this.scheduledNotes.push({ gain, start, end: start + duration + 0.05 });
   }
 
   jump(): void {
