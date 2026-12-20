@@ -213,7 +213,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 2, row: 18, len: 7 },
       { col: 24, row: 18, len: 7 },
     ],
-    stairs: [{ col: 4, row: 22, dir: 'right', steps: 3 }],
+    stairs: [{ col: 7, row: 22, dir: 'right', steps: 3 }],
     ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
     guardians: [{ col: 18, row: 22, type: 'patrol-h', range: [18, 26] }],
     collectibles: [
@@ -247,9 +247,9 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 2, row: 18, len: 11 },
       { col: 20, row: 18, len: 11 },
     ],
-    stairs: [{ col: 24, row: 22, dir: 'right', steps: 3 }],
+    stairs: [{ col: 15, row: 22, dir: 'right', steps: 3 }],
     ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
-    guardians: [{ col: 4, row: 22, type: 'patrol-h', range: [4, 12] }],
+    guardians: [{ col: 4, row: 22, type: 'patrol-h', range: [4, 11] }],
     collectibles: [
       { col: 5, row: 15, type: 'glass' },
       { col: 27, row: 15, type: 'glass' },
@@ -275,12 +275,15 @@ export const ROOM_SPECS: RoomSpec[] = [
       floorStyle: 'band-floor-12',
       stepStyle: 'step-12',
     },
-    platforms: [{ col: 2, row: 18, len: 8 }],
+    platforms: [
+      { col: 2, row: 18, len: 8 },
+      { col: 24, row: 18, len: 7 },
+    ],
     stairs: [{ col: 20, row: 22, dir: 'right', steps: 3 }],
     guardians: [{ col: 14, row: 15, type: 'patrol-v', range: [15, 22] }],
     hazards: [
-      { col: 12, row: 22, type: 'spikes' },
-      { col: 13, row: 22, type: 'spikes' },
+      { col: 18, row: 22, type: 'spikes' },
+      { col: 19, row: 22, type: 'spikes' },
     ],
     collectibles: [
       { col: 4, row: 15, type: 'glass' },
@@ -312,7 +315,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 4, row: 18, len: 9 },
       { col: 20, row: 18, len: 10 },
     ],
-    stairs: [{ col: 6, row: 22, dir: 'left', steps: 3 }],
+    stairs: [{ col: 5, row: 22, dir: 'left', steps: 3 }],
     ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
     hazards: [
       { col: 16, row: 22, type: 'candle' },
@@ -391,9 +394,9 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 4, row: 18, len: 7 },
       { col: 22, row: 18, len: 8 },
     ],
-    stairs: [{ col: 20, row: 22, dir: 'right', steps: 3 }],
+    stairs: [{ col: 19, row: 22, dir: 'right', steps: 3 }],
     ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
-    guardians: [{ col: 10, row: 22, type: 'patrol-h', range: [10, 14] }],
+    guardians: [{ col: 10, row: 22, type: 'patrol-h', range: [7, 10] }],
     collectibles: [
       { col: 3, row: 15, type: 'glass' },
       { col: 16, row: 14, type: 'bottle' },
