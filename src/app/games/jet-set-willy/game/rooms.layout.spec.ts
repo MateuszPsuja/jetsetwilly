@@ -152,4 +152,59 @@ describe('room layout guardrails', () => {
       }
     }
   });
+
+  /**
+   * T3 — bounce pads sit on open floor.
+   *
+   * A trampoline pad is only fun if the player can actually reach it and be
+   * launched: every footprint cell must be open air '.' (no stairs 'S',
+   * platform '=' or stamped furniture), the band above it must be clear so
+   * the launch is not capped by a ceiling, and no hazard may sit on the pad.
+   */
+  it('T3: every bounce pad footprint is open floor, clear of hazards and ceilings', () => {
+    for (const spec of ROOM_SPECS) {
+      const room = ROOM_MAP[spec.id];
+      for (const pad of room.bouncePads) {
+        for (let i = 0; i < pad.len; i++) {
+          const c = pad.col + i;
+          const label = `${spec.id}: pad cell (${c},${pad.row})`;
+          expect(room.map[pad.row][c], `${label} is not open floor`).toBe('.');
+          for (const h of room.hazards) {
+            expect(h.col === c && h.row === pad.row, `${label} overlaps a ${h.type} hazard`).toBe(
+              false
+            );
+          }
+          // Launch headroom: the two rows above the pad must be open air.
+          for (const r of [pad.row - 1, pad.row - 2]) {
+            expect(
+              r >= 0 && room.map[r][c] === '.',
+              `${label} has a ceiling at (${c},${r})`
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  /**
+   * T4 — beach pits are standable water, not death holes.
+   *
+   * The beach carves pits into the bottom wall; an unguarded pit lets the
+   * player fall out of the room and burn a life. Every pit span must be
+   * filled with solid water props so the surface sits flush with the floor
+   * (row 23 top) and walking or falling in is safe.
+   */
+  it('T4: every beach pit is filled with a solid water surface', () => {
+    const spec = ROOM_SPECS.find(s => s.id === 'the-beach');
+    const room = ROOM_MAP['the-beach'];
+    expect(spec).toBeDefined();
+    for (const [c0, c1] of spec!.pits ?? []) {
+      for (let c = c0; c <= c1; c++) {
+        expect(
+          room.map[ROWS - 1][c],
+          `the-beach: pit cell (${c},${ROWS - 1}) is not a solid water surface`
+        ).toBe('=');
+      }
+    }
+  });
 });

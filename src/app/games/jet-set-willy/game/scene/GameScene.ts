@@ -16,6 +16,7 @@ import {
   LIVES,
   GRAVITY,
   JUMP_VELOCITY,
+  TRAMPOLINE_BOUNCE,
   MOVE_SPEED,
   MAX_FALL_SPEED,
   PLAYER_W,
@@ -812,7 +813,30 @@ export class GameScene extends Scene {
     const fallSpeed = p.vy;
     const prevGrounded = p.grounded;
     this.moveX(p, p.vx * dt);
+    const prevBottom = p.y + p.h;
     this.moveY(p, p.vy * dt);
+
+    // One-way trampoline pads: crossing the pad top downward while falling
+    // auto-launches. Rising through a pad or standing on the floor below it
+    // never triggers (prevBottom is above the pad line only when falling in).
+    if (p.vy > 0) {
+      for (const pad of this.room.bouncePads) {
+        const topY = pad.row * TILE;
+        const xLeft = pad.col * TILE;
+        const xRight = xLeft + pad.len * TILE;
+        if (
+          p.x + p.w > xLeft &&
+          p.x < xRight &&
+          prevBottom <= topY &&
+          p.y + p.h >= topY
+        ) {
+          p.vy = TRAMPOLINE_BOUNCE;
+          p.grounded = false;
+          this.gameSound.bounce();
+          break;
+        }
+      }
+    }
 
     if (!prevGrounded && p.grounded && fallSpeed > LAND_SPEED) {
       this.gameSound.land();

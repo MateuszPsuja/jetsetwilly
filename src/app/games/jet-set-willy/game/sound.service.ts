@@ -193,6 +193,10 @@ export class JetSoundService {
     this.tone(280, 0.12, 'square', 0.055, 0, 560);
   }
 
+  bounce(): void {
+    this.tone(160, 0.14, 'square', 0.05, 0, 640);
+  }
+
   land(): void {
     this.tone(140, 0.06, 'triangle', 0.05);
   }

@@ -15,6 +15,7 @@ export const LIVES = 8;
 
 export const GRAVITY = 1700;
 export const JUMP_VELOCITY = -410;
+export const TRAMPOLINE_BOUNCE = -520;
 export const MOVE_SPEED = 96;
 export const MAX_FALL_SPEED = 430;
 export const PLAYER_W = 6;

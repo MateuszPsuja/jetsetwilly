@@ -78,6 +78,22 @@ describe('buildRoom', () => {
     expect(room.map[3][5]).toBe('.');
   });
 
+  it('derives bounce pads from bounce props with a 2-tile default length', () => {
+    const room = buildRoom({
+      ...baseSpec,
+      props: [
+        { col: 10, row: 22, sprite: 'prop-rug', bounce: true },
+        { col: 14, row: 22, sprite: 'prop-rug', bounce: true, len: 4 },
+        { col: 20, row: 22, sprite: 'prop-crate' },
+        { col: 24, row: 22, sprite: 'prop-table', solid: true, len: 2 },
+      ],
+    });
+    expect(room.bouncePads).toEqual([
+      { col: 10, row: 22, len: 2 },
+      { col: 14, row: 22, len: 4 },
+    ]);
+  });
+
   it('applies rope, guardian and theme defaults', () => {
     const room = buildRoom({
       ...baseSpec,

@@ -3,11 +3,12 @@ import Phaser from 'phaser';
 
 import { GameScene, type GameEvents } from './GameScene';
 import { JetSoundService } from '../sound.service';
-import { TILE, JUMP_VELOCITY, COYOTE_TIME, JUMP_BUFFER_TIME } from '../constants';
+import { TILE, JUMP_VELOCITY, TRAMPOLINE_BOUNCE, COYOTE_TIME, JUMP_BUFFER_TIME } from '../constants';
 
 const soundStub = {
   jump: vi.fn(),
   land: vi.fn(),
+  bounce: vi.fn(),
   grab: vi.fn(),
   release: vi.fn(),
   pickup: vi.fn(),
@@ -221,5 +222,38 @@ describe('GameScene physics', () => {
     expect(p.vy).toBe(JUMP_VELOCITY);
     expect(soundStub.jump).toHaveBeenCalled();
     expect(s.ropeCooldown).toBeGreaterThan(0);
+  });
+
+  it('launches the player when falling onto a bounce pad', () => {
+    const s = internals(scene);
+    scene.jumpToRoom('the-bedroom'); // pad at cols 16-17, row 22 (top y = 176)
+    const p = s.player;
+    p.x = 132; // inside the pad columns (x 128-144)
+    p.y = 165; // feet exactly on the pad top line
+    p.vx = 0;
+    p.vy = 100;
+    p.grounded = false;
+    s.updateMovement(1 / 60);
+    expect(p.vy).toBe(TRAMPOLINE_BOUNCE);
+    expect(p.grounded).toBe(false);
+    expect(soundStub.bounce).toHaveBeenCalled();
+  });
+
+  it('does not bounce a player walking on the floor across a pad', () => {
+    const s = internals(scene);
+    scene.jumpToRoom('the-bedroom'); // pad at cols 16-17; floor is row 23 (top y = 184)
+    const p = s.player;
+    p.x = 132;
+    p.y = 23 * TILE - p.h; // standing on the floor, feet at 184
+    p.vx = 0;
+    p.vy = 0;
+    p.grounded = true;
+    scene.setRight(true);
+    for (let i = 0; i < 30; i++) s.updateMovement(1 / 60);
+    scene.setRight(false);
+    expect(soundStub.bounce).not.toHaveBeenCalled();
+    expect(p.vy).not.toBe(TRAMPOLINE_BOUNCE);
+    expect(p.grounded).toBe(true);
+    expect(p.y).toBe(23 * TILE - p.h);
   });
 });

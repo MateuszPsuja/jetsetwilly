@@ -19,6 +19,8 @@ export interface RoomProp {
   sprite: string;
   solid?: boolean;
   len?: number;
+  /** One-way trampoline: landing on this prop from above launches the player up. */
+  bounce?: boolean;
 }
 
 export interface RoomSpec {
@@ -59,6 +61,7 @@ export interface RoomDef {
   }[];
   collectibles: { col: number; row: number; type: 'glass' | 'bottle' }[];
   props: RoomProp[];
+  bouncePads: { col: number; row: number; len: number }[];
 }
 
 const DEFAULT_ROPE_MAX_LENGTH = 156;
@@ -166,6 +169,9 @@ export function buildRoom(spec: RoomSpec): RoomDef {
     })),
     collectibles: spec.collectibles ?? [],
     props: spec.props ?? [],
+    bouncePads: (spec.props ?? [])
+      .filter(p => p.bounce)
+      .map(p => ({ col: p.col, row: p.row, len: Math.max(2, p.len ?? 2) })),
   };
 }
 
@@ -261,7 +267,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 13, row: 1, sprite: 'prop-chandelier' },
       { col: 8, row: 5, sprite: 'prop-portrait' },
       { col: 22, row: 5, sprite: 'prop-portrait' },
-      { col: 16, row: 22, sprite: 'prop-rug', len: 7 },
+      { col: 18, row: 22, sprite: 'prop-rug', bounce: true },
     ],
     spawn: { col: 4, row: 3 },
   },
@@ -406,9 +412,12 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 2, row: 21, sprite: 'prop-palm' },
       { col: 4, row: 22, sprite: 'prop-boat' },
       { col: 9, row: 21, sprite: 'prop-umbrella' },
-      { col: 4, row: 23, sprite: 'prop-water' },
-      { col: 5, row: 23, sprite: 'prop-water' },
-      { col: 6, row: 23, sprite: 'prop-water' },
+      { col: 4, row: 23, sprite: 'prop-water', solid: true },
+      { col: 5, row: 23, sprite: 'prop-water', solid: true },
+      { col: 6, row: 23, sprite: 'prop-water', solid: true },
+      { col: 26, row: 23, sprite: 'prop-water', solid: true },
+      { col: 27, row: 23, sprite: 'prop-water', solid: true },
+      { col: 28, row: 23, sprite: 'prop-water', solid: true },
     ],
     spawn: { col: 4, row: 3 },
   },
@@ -437,7 +446,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 4, row: 18, sprite: 'prop-bed', solid: true, len: 8 },
       { col: 28, row: 21, sprite: 'prop-wardrobe' },
       { col: 26, row: 22, sprite: 'prop-lamp' },
-      { col: 13, row: 22, sprite: 'prop-rug' },
+      { col: 16, row: 22, sprite: 'prop-rug', bounce: true },
       { col: 6, row: 14, sprite: 'prop-picture' },
       { col: 20, row: 4, sprite: 'prop-clock' },
     ],
