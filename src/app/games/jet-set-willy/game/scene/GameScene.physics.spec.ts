@@ -33,10 +33,17 @@ interface PlayerInternals {
   h: number;
   grounded: boolean;
   grabbed: unknown;
+  grabDistance: number;
+}
+
+interface RopeInternals {
+  anchorY: number;
+  length: number;
 }
 
 interface SceneInternals {
   player: PlayerInternals;
+  ropes: RopeInternals[];
   status: string;
   lives: number;
   endTexts: unknown[];
@@ -222,6 +229,71 @@ describe('GameScene physics', () => {
     expect(p.vy).toBe(JUMP_VELOCITY);
     expect(soundStub.jump).toHaveBeenCalled();
     expect(s.ropeCooldown).toBeGreaterThan(0);
+  });
+
+  it('climbing up moves the player along a constant-length rope', () => {
+    const s = internals(scene);
+    scene.jumpToRoom('first-landing'); // rope at col 15, anchor (124, 24), length 150
+    const p = s.player;
+    const rope = s.ropes[0];
+    // Grab mid-rope: player center (124, 105.5) projects to 81.5 along the rope.
+    p.x = 121;
+    p.y = 100;
+    p.vx = 0;
+    p.vy = 0;
+    scene.setRight(true);
+    s.tryGrab();
+    scene.setRight(false);
+    expect(p.grabbed).toBe(rope);
+    const startDistance = p.grabDistance;
+    const startY = p.y;
+    scene.setClimbUp(true);
+    for (let i = 0; i < 30; i++) s.updateGrab(1 / 60, false, false);
+    scene.setClimbUp(false);
+    expect(rope.length).toBe(150);
+    expect(p.grabDistance).toBeLessThan(startDistance);
+    expect(p.y).toBeLessThan(startY);
+  });
+
+  it('attaches a mid-air grab at the touch point, not the rope end', () => {
+    const s = internals(scene);
+    scene.jumpToRoom('first-landing'); // rope at col 15, anchor (124, 24), length 150
+    const p = s.player;
+    // Player center at (124, 100): 76 px below the anchor, well above the
+    // rope end at y = 174.
+    p.x = 121;
+    p.y = 100 - p.h / 2;
+    p.vx = 0;
+    p.vy = 0;
+    scene.setRight(true);
+    s.tryGrab();
+    scene.setRight(false);
+    expect(p.grabbed).not.toBeNull();
+    expect(p.grabDistance).toBeCloseTo(76, 5);
+    s.updateGrab(1 / 60, false, false);
+    // Feet ride at the touch point (y = 100), not the rope end (y = 174).
+    expect(p.y + p.h).toBeCloseTo(100, 5);
+    expect(p.y + p.h).not.toBeCloseTo(174, 0);
+  });
+
+  it('climbing down clamps at the rope end', () => {
+    const s = internals(scene);
+    scene.jumpToRoom('first-landing'); // rope at col 15, anchor (124, 24), length 150
+    const p = s.player;
+    const rope = s.ropes[0];
+    // Grab near the end: player center (124, 160) projects to 136.
+    p.x = 121;
+    p.y = 160 - p.h / 2;
+    p.vx = 0;
+    p.vy = 0;
+    scene.setRight(true);
+    s.tryGrab();
+    scene.setRight(false);
+    scene.setClimbDown(true);
+    for (let i = 0; i < 60; i++) s.updateGrab(1 / 60, false, false);
+    scene.setClimbDown(false);
+    expect(p.grabDistance).toBe(rope.length);
+    expect(p.y + p.h).toBeCloseTo(rope.anchorY + rope.length, 5);
   });
 
   it('launches the player when falling onto a bounce pad', () => {

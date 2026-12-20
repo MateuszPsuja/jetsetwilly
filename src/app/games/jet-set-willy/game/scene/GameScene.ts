@@ -50,6 +50,7 @@ interface PlayerState {
   h: number;
   grounded: boolean;
   grabbed?: RopeState | null;
+  grabDistance: number;
 }
 
 interface RopeState {
@@ -58,8 +59,6 @@ interface RopeState {
   anchorX: number;
   anchorY: number;
   length: number;
-  initialLength: number;
-  maxLength: number;
   theta: number;
   omega: number;
   line: GameObjects.Graphics;
@@ -674,7 +673,7 @@ export class GameScene extends Scene {
     }
   }
 
-  private createRope(rope: { col: number; row: number; length: number; maxLength: number; initialAngle: number }): RopeState {
+  private createRope(rope: { col: number; row: number; length: number; initialAngle: number }): RopeState {
     const anchorX = (rope.col + 0.5) * TILE;
     const anchorY = rope.row * TILE + TILE;
     const line = this.add.graphics();
@@ -687,8 +686,6 @@ export class GameScene extends Scene {
       anchorX,
       anchorY,
       length: rope.length,
-      initialLength: rope.length,
-      maxLength: rope.maxLength,
       theta: rope.initialAngle,
       omega: 0,
       line,
@@ -775,7 +772,17 @@ export class GameScene extends Scene {
       x = this.room.spawn.col * TILE;
       y = this.room.spawn.row * TILE;
     }
-    this.player = { x, y, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H, grounded: false, grabbed: null };
+    this.player = {
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      w: PLAYER_W,
+      h: PLAYER_H,
+      grounded: false,
+      grabbed: null,
+      grabDistance: 0,
+    };
     this.ropeCooldown = 0;
   }
 
@@ -958,21 +965,22 @@ export class GameScene extends Scene {
 
   private grabRope(rope: RopeState): void {
     this.player.grabbed = rope;
+    const dirX = Math.sin(rope.theta);
+    const dirY = Math.cos(rope.theta);
+    const cx = this.player.x + this.player.w / 2;
+    const cy = this.player.y + this.player.h / 2;
+    const proj = (cx - rope.anchorX) * dirX + (cy - rope.anchorY) * dirY;
+    this.player.grabDistance = Math.min(rope.length, Math.max(MIN_ROPE_LENGTH, proj));
     this.player.vx = 0;
     this.player.vy = 0;
     this.gameSound.grab();
   }
 
   private releaseGrab(vx: number, vy: number): void {
-    const rope = this.player.grabbed;
     this.player.grabbed = null;
     this.player.vx = vx;
     this.player.vy = vy;
     this.ropeCooldown = ROPE_REGRAB_COOLDOWN;
-    // Let the rope fall back to its resting length so it can always be
-    // re-grabbed from the floor; a rope left short at the top of a climb (or
-    // after a missed exit jump) would otherwise be unreachable.
-    if (rope) rope.length = rope.initialLength;
     this.gameSound.release();
   }
 
@@ -1035,49 +1043,44 @@ export class GameScene extends Scene {
   private updateGrab(dt: number, pressedLeft: boolean, pressedRight: boolean): void {
     const rope = this.player.grabbed;
     if (!rope) return;
+    const r = this.player.grabDistance;
 
     if (this.jumpBuffer > 0) {
-      this.releaseGrab(
-        rope.length * rope.omega * Math.cos(rope.theta),
-        JUMP_VELOCITY
-      );
+      this.releaseGrab(r * rope.omega * Math.cos(rope.theta), JUMP_VELOCITY);
       this.jumpBuffer = 0;
       this.gameSound.jump();
       return;
     }
 
     const endVx = rope.length * rope.omega * Math.cos(rope.theta);
-    const endVy = -rope.length * rope.omega * Math.sin(rope.theta);
     const swingDir = Math.sign(endVx);
 
     if (Math.abs(endVx) >= 5) {
       const inputDir = (this.inputState.right ? 1 : 0) - (this.inputState.left ? 1 : 0);
       if (inputDir === -swingDir) {
-        this.releaseGrab(endVx, endVy);
+        this.releaseGrab(
+          r * rope.omega * Math.cos(rope.theta),
+          -r * rope.omega * Math.sin(rope.theta)
+        );
         return;
       }
       if (inputDir === swingDir) {
         rope.omega += swingDir * PUMP_RATE * dt;
       }
     } else if (pressedLeft || pressedRight) {
-      this.releaseGrab(endVx, endVy);
+      this.releaseGrab(
+        r * rope.omega * Math.cos(rope.theta),
+        -r * rope.omega * Math.sin(rope.theta)
+      );
       return;
     }
 
-    // Climbing
+    // Climbing moves the player along the fixed-length rope
     if (this.inputState.climbUp) {
-      const newLength = Math.max(MIN_ROPE_LENGTH, rope.length - CLIMB_SPEED * dt);
-      if (newLength !== rope.length) {
-        rope.omega *= rope.length / newLength;
-        rope.length = newLength;
-      }
+      this.player.grabDistance = Math.max(MIN_ROPE_LENGTH, r - CLIMB_SPEED * dt);
     }
     if (this.inputState.climbDown) {
-      const newLength = Math.min(rope.maxLength, rope.length + CLIMB_SPEED * dt);
-      if (newLength !== rope.length) {
-        rope.omega *= rope.length / newLength;
-        rope.length = newLength;
-      }
+      this.player.grabDistance = Math.min(rope.length, r + CLIMB_SPEED * dt);
     }
 
     // Pendulum physics
@@ -1085,13 +1088,13 @@ export class GameScene extends Scene {
     rope.omega += alpha * dt;
     rope.theta += rope.omega * dt;
 
-    // Position player at rope end
-    const endX = rope.anchorX + rope.length * Math.sin(rope.theta);
-    const endY = rope.anchorY + rope.length * Math.cos(rope.theta);
-    this.player.x = endX - this.player.w / 2;
-    this.player.y = endY - this.player.h;
-    this.player.vx = endVx;
-    this.player.vy = endVy;
+    // Position player at their attachment radius on the rope
+    const px = rope.anchorX + r * Math.sin(rope.theta);
+    const py = rope.anchorY + r * Math.cos(rope.theta);
+    this.player.x = px - this.player.w / 2;
+    this.player.y = py - this.player.h;
+    this.player.vx = r * rope.omega * Math.cos(rope.theta);
+    this.player.vy = -r * rope.omega * Math.sin(rope.theta);
     this.player.grounded = false;
   }
 

@@ -104,7 +104,6 @@ describe('buildRoom', () => {
       col: 15,
       row: 2,
       length: 150,
-      maxLength: 156,
       initialAngle: 0,
     });
     expect(room.guardians[0].range).toEqual([8, 8]);

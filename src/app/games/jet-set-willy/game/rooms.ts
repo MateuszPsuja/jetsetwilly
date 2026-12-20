@@ -31,7 +31,7 @@ export interface RoomSpec {
   pits?: [number, number][];
   platforms?: { col: number; row: number; len: number }[];
   stairs?: { col: number; row: number; dir: 'left' | 'right'; steps: number }[];
-  ropes?: { col: number; row: number; length: number; maxLength?: number; initialAngle?: number }[];
+  ropes?: { col: number; row: number; length: number; initialAngle?: number }[];
   hazards?: { col: number; row: number; type: 'spikes' | 'candle' }[];
   guardians?: {
     col: number;
@@ -51,7 +51,7 @@ export interface RoomDef {
   exits: Partial<Record<ExitDirection, string>>;
   theme: RoomTheme;
   spawn: { col: number; row: number };
-  ropes: { col: number; row: number; length: number; maxLength: number; initialAngle: number }[];
+  ropes: { col: number; row: number; length: number; initialAngle: number }[];
   hazards: { col: number; row: number; type: 'spikes' | 'candle' }[];
   guardians: {
     col: number;
@@ -64,7 +64,6 @@ export interface RoomDef {
   bouncePads: { col: number; row: number; len: number }[];
 }
 
-const DEFAULT_ROPE_MAX_LENGTH = 156;
 const DEFAULT_THEME: RoomTheme = {
   paper: 0,
   wallStyle: 'tile-brick-orange',
@@ -157,7 +156,6 @@ export function buildRoom(spec: RoomSpec): RoomDef {
       col: r.col,
       row: r.row,
       length: r.length,
-      maxLength: r.maxLength ?? DEFAULT_ROPE_MAX_LENGTH,
       initialAngle: r.initialAngle ?? 0,
     })),
     hazards: spec.hazards ?? [],
@@ -220,7 +218,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 24, row: 18, len: 7 },
     ],
     stairs: [{ col: 7, row: 22, dir: 'right', steps: 3 }],
-    ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 15, row: 2, length: 150 }],
     guardians: [{ col: 18, row: 22, type: 'patrol-h', range: [18, 26] }],
     collectibles: [
       { col: 3, row: 15, type: 'glass' },
@@ -254,7 +252,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 20, row: 18, len: 11 },
     ],
     stairs: [{ col: 15, row: 22, dir: 'right', steps: 3 }],
-    ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 15, row: 2, length: 150 }],
     guardians: [{ col: 4, row: 22, type: 'patrol-h', range: [4, 11] }],
     collectibles: [
       { col: 5, row: 15, type: 'glass' },
@@ -322,7 +320,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 20, row: 18, len: 10 },
     ],
     stairs: [{ col: 5, row: 22, dir: 'left', steps: 3 }],
-    ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 15, row: 2, length: 150 }],
     hazards: [
       { col: 16, row: 22, type: 'candle' },
       { col: 17, row: 22, type: 'candle' },
@@ -359,7 +357,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       stepStyle: 'step-7',
       ambience: 'shafts',
     },
-    ropes: [{ col: 22, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 22, row: 2, length: 150 }],
     hazards: [
       { col: 4, row: 22, type: 'spikes' },
       { col: 5, row: 22, type: 'spikes' },
@@ -401,7 +399,7 @@ export const ROOM_SPECS: RoomSpec[] = [
       { col: 22, row: 18, len: 8 },
     ],
     stairs: [{ col: 19, row: 22, dir: 'right', steps: 3 }],
-    ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 15, row: 2, length: 150 }],
     guardians: [{ col: 10, row: 22, type: 'patrol-h', range: [7, 10] }],
     collectibles: [
       { col: 3, row: 15, type: 'glass' },
@@ -434,7 +432,7 @@ export const ROOM_SPECS: RoomSpec[] = [
     },
     platforms: [{ col: 20, row: 18, len: 8 }],
     stairs: [{ col: 11, row: 22, dir: 'right', steps: 3 }],
-    ropes: [{ col: 15, row: 2, length: 150, maxLength: 156 }],
+    ropes: [{ col: 15, row: 2, length: 150 }],
     hazards: [{ col: 24, row: 22, type: 'candle' }],
     guardians: [{ col: 10, row: 12, type: 'patrol-v', range: [12, 20] }],
     collectibles: [
