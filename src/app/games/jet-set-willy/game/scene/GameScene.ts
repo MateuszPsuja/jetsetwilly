@@ -57,6 +57,7 @@ interface RopeState {
   anchorX: number;
   anchorY: number;
   length: number;
+  initialLength: number;
   maxLength: number;
   theta: number;
   omega: number;
@@ -685,6 +686,7 @@ export class GameScene extends Scene {
       anchorX,
       anchorY,
       length: rope.length,
+      initialLength: rope.length,
       maxLength: rope.maxLength,
       theta: rope.initialAngle,
       omega: 0,
@@ -938,10 +940,15 @@ export class GameScene extends Scene {
   }
 
   private releaseGrab(vx: number, vy: number): void {
+    const rope = this.player.grabbed;
     this.player.grabbed = null;
     this.player.vx = vx;
     this.player.vy = vy;
     this.ropeCooldown = ROPE_REGRAB_COOLDOWN;
+    // Let the rope fall back to its resting length so it can always be
+    // re-grabbed from the floor; a rope left short at the top of a climb (or
+    // after a missed exit jump) would otherwise be unreachable.
+    if (rope) rope.length = rope.initialLength;
     this.gameSound.release();
   }
 
